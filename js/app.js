@@ -210,6 +210,7 @@
   // Every switch lives in fx.js (Settings → Sound & effects); dom-fx.js turns view changes into timed steps.
   const FXON = !!(window.FX && window.DomFx);
   const fxs = { table: null, prev: null, fresh: false };
+  const FINALE_MS = 4500, FINALE_FAST = 2500; // the last turn stays on the table this long before the result
   function fxClasses() {
     const st = FX.settings, r = document.documentElement.classList;
     r.toggle('fx-noanim', !st.animations); r.toggle('fx-fast', st.animSpeed === 'fast');
@@ -1031,6 +1032,17 @@
     if (!v || !v.me) { dropFans(); vPlay.innerHTML = '<div class="setup"><p class="muted">Connecting…</p></div>'; return; }
     const p = v.pending;
     const s = store.settings;
+    // the game just ended at the table: the last turn stays in view a few seconds with the winner's plate glowing,
+    // then the result (the Catan lesson, Tim 2026-11-25: "it instantly ends")
+    if (v.over && ui.liveOf === table) {
+      const ms = FXON && FX.settings.animSpeed === 'fast' ? FINALE_FAST : FINALE_MS;
+      ui.finaleUntil = Date.now() + ms;
+      clearTimeout(ui.finaleTimer);
+      ui.finaleTimer = setTimeout(() => { ui.finaleUntil = 0; if (table && ui.tab === 'play') renderGame(); }, ms + 20);
+    }
+    ui.liveOf = v.over ? null : table;
+    const ending = v.over && ui.finaleUntil > Date.now();
+    const lastT = v.turns[v.turns.length - 1];
     // a new question on screen (new phase, new prompt, next turn): ignore button taps for a moment
     const askKey = [v.turns.length, v.phase, v.over, p ? p.kind + ':' + (p.reason || '') : '-', v.actions, v.buys, v.me.hand.length].join('|');
     const asked = askKey !== ui.askKey && !!ui.askKey;
@@ -1041,7 +1053,8 @@
     const myTurns = v.turns.filter(t => t.seat === ME).length;
     const newTurn = myTurns !== ui.prevTurns;
     const handFrom = newTurn ? 0 : Math.min(ui.prevHand, v.me.hand.length);
-    const play = v.cur === ME ? v.players[ME].play : v.players[v.cur].play;
+    // (the last seconds of a game show what the last turn played: the play area is already cleaned up by then)
+    const play = ending && lastT ? lastT.played : v.cur === ME ? v.players[ME].play : v.players[v.cur].play;
     const playFrom = newTurn ? 0 : Math.min(ui.prevPlay, play.length);
     ui.prevTurns = myTurns; ui.prevHand = v.me.hand.length; ui.prevPlay = play.length;
     // sounds + effects for whatever changed since the last screen (a computer's whole turn arrives at once)
@@ -1090,7 +1103,10 @@
 
     // info
     let p1 = '', p2 = '', mine = false;
-    if (v.over) {
+    if (ending) {
+      p1 = endTitle(v);
+      p2 = endWhy(v) + (lastT ? ' <b>' + esc(lastT.seat === ME ? 'You' : v.players[lastT.seat].name) + '</b>: ' + (lastT.played.length ? esc(lastT.played.join(', ')) + ' → ' : '') + (lastT.bought.length ? esc(lastT.bought.join(', ')) : 'nothing') : '');
+    } else if (v.over) {
       p1 = endTitle(v);
       p2 = endWhy(v) + ' ' + order.map(pl => '<b>' + esc(pl.name) + '</b> ' + pl.vp + ' VP in ' + pl.turns + (pl.turns === 1 ? ' turn' : ' turns')).join(' · ');
     } else if (p) {
@@ -1125,11 +1141,12 @@
       playRow = '<div class="play"><div class="cards pick">' + p.cards.map((c, i) => face(c, {
         size: 'xs', cls: (ui.picks.indexOf(i) >= 0 ? 'sel' : '') + (p.only && p.only.indexOf(i) < 0 ? ' dim' : ' can'), attr: ' data-list="' + i + '"',
       })).join('') + '</div><span class="cap">Pick</span></div>';
-    } else if (v.over) {
+    } else if (v.over && !ending) {
       playRow = ''; // the result takes the play area's place
     } else {
-      const who = v.cur === ME ? 'You' : v.players[v.cur].name;
-      const mineT = v.cur === ME;
+      const curS = ending && lastT ? lastT.seat : v.cur;
+      const who = curS === ME ? 'You' : v.players[curS].name;
+      const mineT = curS === ME && !ending;
       // the same card played several times in a row sits on one small stack with a count (play order kept),
       // so a long chain stays big enough to see
       const pgs = [];
@@ -1177,7 +1194,8 @@
     // buttons
     let acts = '';
     const B = (k, label, cls, dis) => '<button class="btn ' + (cls || '') + '" data-btn="' + k + '"' + (dis ? ' disabled' : '') + '>' + label + '</button>';
-    if (v.over) acts = B('study', 'Study this game') + B('new', 'New game', 'primary');
+    if (ending) acts = '';
+    else if (v.over) acts = B('study', 'Study this game') + B('new', 'New game', 'primary');
     else if (p) {
       switch (p.kind) {
         case 'action': acts = (ui.selHand >= 0 ? B('play', 'Play ' + esc(v.me.hand[ui.selHand]), 'warm') : '') + B('tobuy', 'Buy phase', 'primary'); break;
@@ -1225,9 +1243,14 @@
 
     dropFans();
     ui.hoverName = null;
-    vPlay.innerHTML = '<div id="game"><div id="table" class="tbl-surface tbl-wood-dark' + (v.over ? ' over' : '') + '">' + opps + supply + info + playRow + meRow +
+    vPlay.innerHTML = '<div id="game"><div id="table" class="tbl-surface tbl-wood-dark' + (v.over && !ending ? ' over' : '') + '">' + opps + supply + info + playRow + meRow +
       '<div class="bottom">' + odds + '<div class="acts' + (p && p.kind === 'choose' && !v.over ? ' opts' : '') + '">' + acts + '</div></div></div>' + side + '</div>';
 
+    // the last seconds: the winner's plate glows and the pile of the game's last buy is marked
+    if (ending) {
+      v.result.winners.forEach(w => vPlay.querySelectorAll('.tbl-plate[data-chip="' + w + '"]').forEach(el => el.classList.add('won')));
+      if (lastT && lastT.bought.length) { const pl = vPlay.querySelector('.supply .pile[data-tile="' + CSS.escape(lastT.bought[lastT.bought.length - 1]) + '"]'); if (pl) pl.classList.add('last'); }
+    }
     // decks, hands of card backs and my hand fan (js/table.js)
     vPlay.querySelectorAll('.sdeck').forEach(el => TABLE.deck(el, Number(el.dataset.n), { cls: 'dom-back', perCard: 0.2, max: 5 }));
     vPlay.querySelectorAll('.sfan').forEach(el => {
