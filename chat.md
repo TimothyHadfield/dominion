@@ -1,5 +1,10 @@
 # Dominion Lab — chat log
 
+## 2026-11-27 — fit pass (manager brief, Tim: "make sure the user can actually see the full screen and everything")
+- **Built:** phone Supply piles fill the width (names 10px, cost/count 12px), 4+3 basics on narrow Supplies, phone played cards as wide tiles / name chips grouped by name, laptop cost/count 12px + played names 10px, 3-seat plates fit, counters 12px+. app.js?v=17, pwa data-version 18.
+- **Verified:** new `tests/fit-ui.mjs` (crowded 4-player late game: 12 in hand, 14 in play; + early game) at 393x659, 320x568, 659x393, 1280x800, 1440x900 in WebKit: 10/10 failed before, 10/10 pass after. engine 26, edge 15, smart 12, profile 6, fx 14, intrigue 32, online 7, pwa-check 18/18. Played a card + tapped a chip + crossed the 899px width in WebKit, 0 console errors. 320x460 and 568x320 looked at: no worse than before.
+- **Open:** NOT verified fit-pass line.
+
 ## 2026-10-28 — kit sweep 2: coach 1.2.0 (offer avoids Deal + tab bar), pwa 1.4.0 (data-version 16); all suites + pwa-check 18/18 green; offer rects measured at 3 sizes.
 
 ## 2026-10-28 — wave 3 (manager brief)

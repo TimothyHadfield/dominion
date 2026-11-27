@@ -217,6 +217,9 @@
   }
   if (FXON) { FX.init({ game: 'dominion', accent: '#6ea8fe', onChange: fxClasses }); DomFx.defineSounds(FX); fxClasses(); }
   const fxErr = () => { if (FXON) FX.play('error'); };
+  // phone width decides how played cards are drawn (renderGame); redraw when a window crosses it
+  const PHONE = window.matchMedia ? matchMedia('(max-width: 899px)') : { matches: false };
+  try { PHONE.addEventListener('change', () => { if (table && ui.tab === 'play') renderPlay(); }); } catch (e) { /* old Safari: no redraw */ }
   const fxDom = {
     // the pile's top card, with its size fixed inline so a flying copy keeps it outside the Supply
     tile: n => { const c = vPlay.querySelector('[data-tile="' + n + '"] > .cf'); if (c) c.style.setProperty('--cw', c.offsetWidth + 'px'); return c; },
@@ -1149,12 +1152,20 @@
       const mineT = curS === ME && !ending;
       // the same card played several times in a row sits on one small stack with a count (play order kept),
       // so a long chain stays big enough to see
-      const pgs = [];
+      let pgs = [], mode = '';
       play.forEach((c, i) => { const g = pgs[pgs.length - 1]; if (g && g.name === c) g.idx.push(i); else pgs.push({ name: c, idx: [i] }); });
+      // phones (fit pass 2026-11-27): every copy of a card on one stack (first-played order), shown as wide tiles
+      // while there are 1-3 different cards, else as name chips in two rows, so every name stays 10px+
+      // laptops keep play order until a long chain (11+ stacks) would no longer fit the row
+      if ((PHONE.matches && play.length) || pgs.length > 10) {
+        const by = {}; pgs = [];
+        play.forEach((c, i) => { if (!by[c]) pgs.push(by[c] = { name: c, idx: [] }); by[c].idx.push(i); });
+        if (PHONE.matches) mode = pgs.length <= 3 ? ' wide' : ' chips';
+      }
       const stacks = pgs.map(g => '<div class="pst' + (g.idx.length > 1 ? ' multi' : '') + '" data-look="' + esc(g.name) + '">' +
         g.idx.map(i => face(g.name, { size: 'xs', cls: i >= playFrom ? 'popin' : '', attr: ' data-pi="' + i + '"' })).join('') +
         (g.idx.length > 1 ? '<span class="pcount">×' + g.idx.length + '</span>' : '') + '</div>').join('');
-      playRow = '<div class="play"><div class="cards">' + (play.length ? stacks + (mineT ? '' : '<span class="cap whose">' + esc(who) + '</span>') : '<span class="cap">' + esc(who) + ': nothing in play</span>') + '</div>' +
+      playRow = '<div class="play"><div class="cards' + mode + '">' + (play.length ? stacks + (mineT ? '' : '<span class="cap whose">' + esc(who) + '</span>') : '<span class="cap">' + esc(who) + ': nothing in play</span>') + '</div>' +
         '<div class="counters"><div class="ctr"><span class="tbl-token">' + (mineT ? v.actions : '–') + '</span>Actions</div>' +
         '<div class="ctr"><span class="tbl-token">' + (mineT ? v.buys : '–') + '</span>Buys</div>' +
         '<div class="ctr"><span class="tbl-coin">$<b data-ctr="coins">' + (mineT ? v.coins : '–') + '</b></span>&nbsp;</div></div></div>';

@@ -292,7 +292,7 @@
     #game { grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; }
     #table { border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255,220,160,.08), 0 8px 30px rgba(0,0,0,.45); padding: 10px 16px 12px; gap: 8px;
       --me-h: clamp(104px, 19vh, 162px);
-      grid-template-rows: auto minmax(0, 1fr) 54px clamp(56px, 10.5vh, 86px) var(--me-h) 44px;
+      grid-template-rows: auto minmax(0, 1fr) 54px clamp(56px, 12.5vh, 104px) var(--me-h) 44px;
       grid-template-areas: "opps" "supply" "info" "play" "me" "bottom"; }
     .bottom { grid-area: bottom; display: flex; gap: 10px; min-width: 0; }
     .bottom .odds { flex: 1; height: 44px; font-size: 14px; }
@@ -310,12 +310,17 @@
     .kingdom { gap: 9px; }
     .pile.trash { display: block; }
     .odds .emptytag { display: none; } .opps .emptytag { display: inline-block; }
-    .pile .cnt { font-size: 11px; line-height: 16px; right: -5px; bottom: -5px; padding: 0 5px; }
+    .pile .cnt { font-size: 12px; line-height: 17px; right: -5px; bottom: -5px; padding: 0 5px; }
+    /* fit pass: cost and count 12px+, names 10px+ (long names wrap onto two lines), played names 10px+ */
+    .pile > .cf .cost { font-size: max(12px, calc(var(--cw) * .15)); width: max(18px, calc(var(--cw) * .25)); height: max(18px, calc(var(--cw) * .25)); }
+    .pile > .cf .nm.l2 { font-size: max(10px, .86em); } .pile > .cf .nm.l3 { font-size: max(10px, .74em); white-space: normal; line-height: .95; }
+    .play .cards .cf .nm { font-size: max(10px, 1em); letter-spacing: -.03em; padding: 0 1px; }
+    .play .cards .cf .nm.l2 { font-size: max(10px, .84em); } .play .cards .cf .nm.l3 { font-size: max(10px, .74em); white-space: normal; line-height: .95; height: auto; min-height: calc(var(--cw) * .27); }
     .cf.xs .ty { font-size: .5em; }
     .info { padding: 6px 14px; }
     .info .p1 { font-size: 16px; }
     .info .p2 { font-size: 13.5px; -webkit-line-clamp: 1; }
-    .play .cards .cf { --cw: calc((clamp(56px, 10.5vh, 86px) - 6px) * 59 / 92); }
+    .play .cards .cf { --cw: calc((clamp(56px, 12.5vh, 104px) - 6px) * 59 / 92); }
     .play .cards .cf + .cf { margin-left: -10px; }
     .play .cards.pick .cf + .cf { margin-left: 6px; }
     .ctr { font-size: 11px; }
@@ -505,6 +510,62 @@
     .ctr .tbl-token { --tok-size: 22px; } .ctr .tbl-coin { --coin-size: 24px; font-size: 11px; }
     .me { --mcw: 34px; } .hand { --hcw: 54px; }
   }
+  /* fit pass (2026-11-27), phones: the Supply piles fill the width (a little squarer than a real card) so every name is
+     10px+ and every cost and count 12px+; my played cards are wide tiles (1-3 different cards) or name chips (4+) */
+  @media (max-width: 899px) {
+   @container (min-height: 141px) { /* shorter Supplies keep the name chips below */
+    .sup { align-items: stretch; gap: 5px; --nmh: 14px; }
+    .basics, .kingdom { display: grid; width: 100%; gap: 5px; min-height: 0; align-items: stretch; }
+    .basics { grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); flex: 1 1 0; }
+    .kingdom { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); flex: 2.2 1 0; }
+    .pile { width: auto; height: auto; min-height: 0; }
+    .pile > .cf { --cw: 60px; width: 100%; height: 100%; padding: 2px; gap: 2px; border-radius: 5px; }
+    .pile > .cf .ty { display: none; }
+    .pile > .cf .nm, .pile > .cf .nm.l2, .pile > .cf .nm.l3 { flex: none; height: auto; min-height: var(--nmh); font-size: 10px; line-height: 1; white-space: normal; padding: 1px; letter-spacing: -.03em; }
+    .pile > .cf .art { height: calc(100% - var(--nmh) - 2px); }
+    .pile > .cf .cost { left: 2px; bottom: 2px; width: 17px; height: 17px; font-size: 12px; }
+    .pile .cnt { font-size: 12px; line-height: 16px; min-width: 18px; padding: 0 4px; border-radius: 8px; right: -3px; bottom: -4px; }
+   }
+    .hand .cf .nm, .hand .cf .nm.l2, .hand .cf .nm.l3 { font-size: 10px; letter-spacing: -.03em; }
+    .hand .cf .nm.l3 { white-space: normal; line-height: .95; height: auto; min-height: calc(var(--cw) * .27); }
+    .play .cards .pst .cf:not(:last-of-type) { display: none; }
+    .play .cards .pst .cf + .cf { margin-left: 0; }
+    .play .cards.wide .pst { height: calc(100% - 4px); }
+    .play .cards.wide .pst + .pst { margin-left: 8px; }
+    .play .cards.wide .cf { --cw: 60px; width: 64px; height: 100%; padding: 2px; gap: 2px; border-radius: 5px; }
+    .play .cards.wide .cf .ty { display: none; }
+    .play .cards.wide .cf .nm, .play .cards.wide .cf .nm.l2, .play .cards.wide .cf .nm.l3 { height: 14px; font-size: 10px; letter-spacing: -.03em; padding: 0 1px; }
+    .play .cards.wide .cf .art { height: calc(100% - 16px); }
+    .play .cards.wide .cf .cost { display: none; }
+    .play .cards.chips { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 3px 4px; align-content: center; justify-content: start; padding: 2px; }
+    .play .cards.chips .pst, .play .cards.chips .pst + .pst { margin: 0; height: 100%; min-height: 0; align-items: center; gap: 2px; }
+    .play .cards.chips .cf { width: auto; height: 100%; padding: 2px; border-radius: 4px; }
+    .play .cards.chips .cf .art, .play .cards.chips .cf .tx, .play .cards.chips .cf .ty, .play .cards.chips .cf .cost { display: none; }
+    .play .cards.chips .cf .nm, .play .cards.chips .cf .nm.l2, .play .cards.chips .cf .nm.l3 { height: 100%; font-size: 10px; letter-spacing: -.02em; padding: 0 4px; white-space: nowrap; border-radius: 3px; }
+    .play .cards .pcount { font-size: 12px; line-height: 15px; }
+    .play .cards.chips .pcount { position: static; padding: 0 3px; min-width: 0; }
+    .play .cards.chips .cap.whose { align-self: center; }
+    .oppseats:has(> .seat:nth-child(3)) .tbl-plate .dot { display: none; }
+    .oppseats:has(> .seat:nth-child(3)) .seat .tbl-plate { padding: 1px 4px; gap: 3px; }
+    .ctr .tbl-token { font-size: 13px; }
+    #table .ctr .tbl-coin { font-size: 12px; }
+    /* a narrow Supply (320 wide, phone on its side): the 7 basic piles go 4 + 3 so "Province" fits at 10px */
+    @container (max-width: 360px) and (min-height: 141px) {
+      .basics { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); flex: 1.7 1 0; }
+    }
+  }
+  /* narrow phones and phones on their side: chips in three rows */
+  @media (max-width: 380px) and (orientation: portrait), (max-width: 899px) and (orientation: landscape) and (min-height: 361px) {
+    .play .cards.chips { grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 2px 4px; padding: 1px 2px; }
+    .play .cards.chips .pcount { line-height: 13px; }
+    .play .cards.chips .cf { padding: 1px; }
+  }
+  /* 3 seats across a narrow table: slimmer buttons and plates so every name fits */
+  @media (max-width: 360px), (max-width: 899px) and (orientation: landscape) {
+    .opps:has(.seat:nth-child(3)) .icon-btn { width: 34px; }
+    .oppseats:has(> .seat:nth-child(3)) .seat .tbl-plate { font-size: 10.5px; padding: 1px 3px; letter-spacing: -.01em; }
+    .opps:has(.seat:nth-child(3)) { gap: 4px; }
+  }
   /* very short Supply (iPhone SE with a browser bar, 320 x 460): the piles turn into name chips so every name is readable
      without scrolling; cost coin on the top-left corner, count on the bottom-right, tap to read the full card as before */
   @container (max-height: 140px) {
@@ -550,6 +611,19 @@
     .icon-btn { width: 32px; height: 30px; }
     .odds { font-size: 11.5px; } .odds > .label { display: none; } .acts .btn { min-height: 36px; }
   }
+  /* fit pass: where played cards go into three rows of chips, the play row gets the height for them */
+  @media (max-width: 380px) and (orientation: portrait) { #table { grid-template-rows: auto minmax(0, 1fr) minmax(50px, auto) 58px 112px 24px 44px; } }
+  @media (max-width: 380px) and (orientation: portrait) and (max-height: 620px) { #table { grid-template-rows: auto minmax(0, 1fr) 42px 58px 94px 22px 40px; } }
+  /* 320 x 460 (SE with a browser bar): the Supply chips need their height back, the play chips squeeze */
+  @media (max-width: 380px) and (orientation: portrait) and (max-height: 500px) {
+    #table { grid-template-rows: auto minmax(0, 1fr) 42px 48px 94px 22px 40px; }
+    .play .cards.chips { gap: 1px 4px; padding: 0 2px; } .play .cards.chips .cf { padding: 0 1px; }
+  }
+  @media (max-width: 899px) and (orientation: landscape) and (min-height: 361px) { #table { grid-template-rows: auto 40px 58px minmax(0, 1fr) 22px 40px; } }
+  @media (max-width: 899px) and (orientation: landscape) and (max-height: 360px) {
+    #table { grid-template-rows: auto 24px 38px minmax(0, 1fr) 20px 36px; }
+    .play .cards.chips { gap: 2px 4px; padding: 1px 2px; } .play .cards.chips .cf { padding: 1px; }
+  }
 </style>
 </head>
 <body>
@@ -583,7 +657,7 @@
 <script src="js/domprofile.js?v=3"></script>
 <script src="js/coach.js?v=3"></script>
 <script src="js/domcoach.js?v=2"></script>
-<script src="js/pwa.js?v=13" data-version="17"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/pwa.js?v=13" data-version="18"></script>
+<script src="js/app.js?v=17"></script>
 </body>
 </html>
