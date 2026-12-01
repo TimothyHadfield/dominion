@@ -2,6 +2,7 @@
 
 ## START HERE
 Read order: this file → CLAUDE.md → docs/rules-check.md → docs/ideas.md → chat.md.
+2026-12-01 (build 19): the log says "You win" and "You put a card onto your deck" (was "You wins", "their").
 Last updated: 2026-11-27, fit pass (readable sizes on phone + laptop, see Status). Before that 2026-10-28, wave 3: optional Intrigue 2nd edition (26 cards; Settings → Kingdom cards, off by default), Videos + Intrigue sections in Rules, Supply name chips at 320x460, "Ask before ending a turn" (on). Earlier the same day (kit sweep: `_coach` 1.1.0, `_pwa` 1.3.0, `_profile` 1.1.0 byte-identical; pwa data-version 14; no data-extra needed: worker.js, its importScripts and online.js are all in the offline cache, checked in WebKit; pwa-check 18/18). Before that: 2026-10-27 (Hard 2nd pass: endgame look-ahead; before that the improvement pass: Undo, Daily, My stats, guided game + Rules, install, art).
 Live: https://timothyhadfield.github.io/dominion/ · Repo: https://github.com/TimothyHadfield/dominion
 

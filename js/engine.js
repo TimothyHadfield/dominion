@@ -228,7 +228,7 @@
       const reason = this.supply.Province === 0 ? 'provinces' : this.emptyPiles() >= (this.n >= 5 ? 4 : 3) ? 'piles' : 'rounds';
       this.result = { vp, winners: tied.map(p => p.i), turns: this.players.map(p => p.turns), reason, tiebreak: onPoints > tied.length };
       if (reason === 'rounds') this.say(null, 'Round ' + this.maxRounds + ' reached: the game stops here');
-      this.say(null, tied.length > 1 ? 'Game over: shared win' : 'Game over: ' + tied[0].name + ' wins' + (onPoints > tied.length ? ' (tied on points, fewer turns)' : ''));
+      this.say(null, tied.length > 1 ? 'Game over: shared win' : 'Game over: ' + tied[0].name + (tied[0].name === 'You' ? ' win' : ' wins') + (onPoints > tied.length ? ' (tied on points, fewer turns)' : ''));
     }
 
     *turn(p) {

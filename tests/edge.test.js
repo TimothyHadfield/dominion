@@ -169,4 +169,15 @@ t('P1/P2 online: computers named like local ones, same names told apart, blank n
   assert.deepStrictEqual(st2.setup.players.map(p => p.name), ['Ann', 'Hard 1', 'Hard 2']);
 });
 
+t('the end line says "You win", not "You wins"', () => {
+  for (const [names, want] of [[['You', 'Bo'], 'You win'], [['Ann', 'Bo'], 'Ann wins']]) {
+    const g = rig(K2, ['Gold', 'Gold'], {});
+    g.players.forEach((p, i) => { p.name = names[i]; });
+    g.players[0].discard.push('Province'); g.players[1].hand = []; g.players[1].draw = []; g.players[1].discard = [];
+    g.finish();
+    const line = g.log[g.log.length - 1].text;
+    assert.ok(new RegExp('^Game over: ' + want + '( |$)').test(line), line);
+  }
+});
+
 console.log(passed + ' passed');
