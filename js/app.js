@@ -918,7 +918,7 @@
   }
   function logHTML(v) {
     const items = v.log.slice().reverse().map(l => '<li class="' + (l.p === ME ? 'me' : '') + '"><span class="r">' + l.r + '</span>' +
-      (l.p >= 0 ? esc(nameOf(v, l.p)) + ' ' : '') + esc(l.p === ME && nameOf(v, l.p) === 'You' ? l.text.replace(/their/g, 'your') : l.text) + '</li>').join('');
+      (l.p >= 0 ? esc(nameOf(v, l.p)) + ' ' : '') + esc(l.p === ME && nameOf(v, l.p) === 'You' ? l.text.replace(/\btheir\b/g, 'your') : l.text) + '</li>').join('');
     return '<ul class="log">' + (items || '<li>Nothing yet.</li>') + '</ul>';
   }
 
