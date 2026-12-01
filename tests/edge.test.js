@@ -180,4 +180,15 @@ t('the end line says "You win", not "You wins"', () => {
   }
 });
 
+// the line as app.js draws it (its own expression, cut out of the file)
+t('the log says "your deck" about you and "their deck" about the others', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../js/app.js'), 'utf8');
+  const m = /esc\((l\.p === ME && nameOf\(v, l\.p\) === 'You' \? [^\n]*? : l\.text)\)/.exec(src);
+  assert.ok(m, 'log line not found in app.js');
+  const line = new Function('l', 'ME', 'nameOf', 'v', 'return ' + m[1]);
+  const text = 'reshuffles their deck', nameOf = (v, p) => (p === 0 ? 'You' : 'Bo');
+  assert.strictEqual(line({ p: 0, text }, 0, nameOf), 'reshuffles your deck');
+  assert.strictEqual(line({ p: 1, text }, 0, nameOf), text);
+});
+
 console.log(passed + ' passed');
