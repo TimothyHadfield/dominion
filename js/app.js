@@ -66,7 +66,7 @@
   function getWorker() {
     if (worker !== null) return worker;
     try {
-      worker = new Worker('js/worker.js?v=6');
+      worker = new Worker('js/worker.js?v=7');
       worker.onmessage = e => {
         const w = waiting[e.data.id];
         if (!w) return;

@@ -130,10 +130,13 @@
   // (40 kingdoms x 200 games, 2026-10-27).
   function findBest(kingdom, opts) {
     opts = opts || {};
+    const v = opts.v == null ? PLAN_V : opts.v;
+    const report = opts.onProgress;
+    // v3: the search so far is the first 40% of the bar, the evolution the rest
+    if (report && v >= 3) opts = Object.assign({}, opts, { onProgress: x => report(0.4 * Math.min(1, x)) });
     const n1 = opts.n1 || 60, n2 = opts.n2 || 120, top = opts.top || 4;
     const seed = hashKingdom(kingdom);
     const bm = bigMoney();
-    const v = opts.v == null ? PLAN_V : opts.v;
     const cands = candidates(kingdom, v);
     const table = opts.table === undefined ? (Strength && Strength.byId) : opts.table;
     const scored = [];
@@ -167,7 +170,105 @@
     }
     short.forEach((s, i) => { s.rr = opps > 0 ? tot[i] / opps : 1; });
     short.sort((a, b) => b.rr - a.rr);
+    if (v >= 3) {
+      const field = short.slice(1).map(s => s.strat).concat(med ? [med] : []);
+      const ev = evolve(kingdom, short[0].strat, field, Object.assign({}, opts, { onProgress: report ? x => report(0.4 + 0.6 * x) : null }));
+      // the tuned plan takes plan 1's place (its % stays plan 1's, measured before tuning)
+      if (ev.label !== short[0].strat.label) short[0] = { strat: ev, vsBM: short[0].vsBM, rr: short[0].rr, tuned: true };
+    }
     return { ranked: short, all: scored };
+  }
+
+  // ---- Plan v3: evolve the winning plan for this kingdom (2026-12-01) ----
+  // The method of Provincial (Fisher's evolved Dominion bots): a plan is an ordered buy list; small random
+  // changes (a count, a threshold, two rules swapped, a kingdom card added or dropped) are kept only when the
+  // changed plan beats the current best head to head AND still does as well against the field (the other
+  // finalists and every plan it has beaten so far). Fixed seeds, so the same kingdom always evolves the same.
+  function cloneStrat(s) { return JSON.parse(JSON.stringify(s)); }
+  function mutate(s, kingdom, r) {
+    const m = cloneStrat(s);
+    const b = m.buy;
+    const pick = a => a[Math.floor(r() * a.length)];
+    const kind = r();
+    if (kind < 0.42) { // nudge a number on one rule
+      const rule = pick(b);
+      const keys = ['prov', 'upTo', 'minDeck', 'minMoney'].filter(x => rule[x] != null);
+      if (rule.card === 'Province' && rule.minMoney == null && rule.prov == null) keys.push('minMoney');
+      if (rule.card !== 'Province' && rule.card !== 'Duchy' && rule.card !== 'Estate' && rule.upTo == null) keys.push('upTo');
+      if (!keys.length) return null;
+      const key = pick(keys);
+      const step = { prov: 1, upTo: 1, minDeck: 3, minMoney: 2 }[key];
+      const start = rule[key] != null ? rule[key] : key === 'minMoney' ? 14 : key === 'upTo' ? 3 : 0;
+      const v = start + (r() < 0.5 ? -step : step);
+      if (v < (key === 'upTo' || key === 'prov' ? 1 : 0)) delete rule[key]; else rule[key] = v;
+    } else if (kind < 0.62) { // swap two neighbouring rules
+      if (b.length < 3) return null;
+      const i = 1 + Math.floor(r() * (b.length - 2));
+      const t = b[i]; b[i] = b[i + 1]; b[i + 1] = t;
+    } else if (kind < 0.85) { // add a rule
+      const cards = kingdom.filter(x => CARDS[x] && x !== 'Curse').concat(['Gold', 'Silver', 'Duchy', 'Estate']);
+      const card = pick(cards);
+      const rule = { card };
+      if (card === 'Duchy' || card === 'Estate') rule.prov = 1 + Math.floor(r() * 5);
+      else if (card !== 'Gold' && card !== 'Silver') rule.upTo = 1 + Math.floor(r() * 3);
+      if (r() < 0.3 && rule.upTo) rule.minDeck = 10 + 3 * Math.floor(r() * 5);
+      b.splice(1 + Math.floor(r() * b.length), 0, rule);
+    } else { // drop a rule (never the last one standing for Province)
+      if (b.length < 3) return null;
+      const i = 1 + Math.floor(r() * (b.length - 1));
+      b.splice(i, 1);
+    }
+    return m;
+  }
+  // Each seed played twice with the seats swapped: plans that play the same score exactly 0.5, so only
+  // games where the plans really differ move the score. Returns {w: a's share, se: its standard error}.
+  // stop (optional): after every 5 pairs, stop early when the mean is no better than even, or when every
+  // pair so far was an exact split (the change almost surely never shows in play).
+  function paired(kingdom, a, b, pairs, seed0, opts, stop) {
+    let s = 0, sq = 0, same = 0;
+    for (let i = 0; i < pairs; i++) {
+      if (stop && i > 0 && i % 5 === 0 && (s / i <= 0.5 || same === i)) return { w: s / i, se: 1, cut: true };
+      const sd = (seed0 + i * 7919) >>> 0;
+      const o = Object.assign({ first: 0 }, opts);
+      const r1 = playGame(kingdom, [a, b], sd, o), r2 = playGame(kingdom, [b, a], sd, o);
+      const x = ((r1.winners.indexOf(0) >= 0 ? 1 / r1.winners.length : 0) + (r2.winners.indexOf(1) >= 0 ? 1 / r2.winners.length : 0)) / 2;
+      s += x; sq += x * x;
+      if (r1.winners.join() === r2.winners.join() && r1.vp.join() === r2.vp.join()) same++;
+    }
+    const w = s / pairs;
+    return { w, se: Math.sqrt(Math.max(1e-9, sq / pairs - w * w) / pairs) };
+  }
+  function evolve(kingdom, start, field, opts) {
+    opts = opts || {};
+    const r = Engine.mulberry32((hashKingdom(kingdom) ^ 0x5bd1e995) >>> 0);
+    // 300 tries: 50.9% at 60, 53.1% at 150, 53.5% at 400 vs the old plan (arena, no look-ahead, 2026-12-01)
+    const iters = opts.iters || 300, n1 = opts.e1 || 20, n2 = opts.e2 || 60, nf = opts.ef || 16, z = opts.z || 2;
+    let champ = cloneStrat(start);
+    const hall = field.slice();
+    let seed = (hashKingdom(kingdom) + 777) >>> 0;
+    const vsField = (s, sd) => hall.reduce((t, f, i) => t + paired(kingdom, s, f, nf, (sd + i * 131) >>> 0, opts).w, 0) / Math.max(1, hall.length);
+    let kept = 0;
+    for (let it = 0; it < iters; it++) {
+      if (opts.onProgress) opts.onProgress(it / iters);
+      const m = mutate(champ, kingdom, r);
+      if (!m) continue;
+      seed = (seed + 104729) >>> 0;
+      const a = paired(kingdom, m, champ, n1, seed, opts, true);
+      if (a.cut || a.w <= 0.5 + a.se) continue;
+      const b = paired(kingdom, m, champ, n2, (seed + 51) >>> 0, opts);
+      const w = (a.w * n1 + b.w * n2) / (n1 + n2), se = b.se * Math.sqrt(n2 / (n1 + n2));
+      if (w - 0.5 <= z * se || w <= 0.52) continue;
+      if (hall.length) {
+        const fs = (seed + 999) >>> 0;
+        if (vsField(m, fs) < vsField(champ, fs) - 0.02) continue;
+      }
+      hall.push(champ);
+      if (hall.length > 6) hall.splice(field.length ? 1 : 0, 1);
+      champ = m; kept++;
+    }
+    champ.id = (start.id || 'plan') + '~' + kept;
+    champ.label = start.label + (kept ? ', tuned' : '');
+    return champ;
   }
 
   // Instant stand-in for Hard while the simulation runs: the best tuned single card by the table.
@@ -200,8 +301,11 @@
   // takes a winning game-ending buy). Old saved games keep their plain plan, so they replay the same.
   // look: the endgame look-ahead (bots.js rollBuy), added 2026-10-27. A separate flag so games saved before it
   // (smart only) replay exactly as they were played.
-  const HARD = { smart: true, look: 1 };
+  // look 2 (2026-12-01): the same look-ahead, made strictly fair (see bots.js rollBuy).
+  const HARD = { smart: true, look: 2 };
   // Version of Hard's plan search; the app keys its plan cache on it so old cached plans are searched again.
+  // v3 (evolve the plan, findBest opts.v = 3) measured +2.8% without the look-ahead but only +1.6 +/- 2.3 with it
+  // (700 games, 2026-12-01) and made the search ~2.5x slower, so Hard stays on v2. See docs/ai-strength.md.
   const PLAN_V = 2;
   function hardFor(plan) { return Object.assign({}, plan, HARD); }
 
@@ -220,5 +324,5 @@
     return out;
   }
 
-  return { opening, hardFor, HARD, PLAN_V, bigMoney, withCard, twoCards, villageDraw, gardens, candidates, playGame, versus, findBest, quickPlan, mediumFor, hashKingdom };
+  return { opening, hardFor, HARD, PLAN_V, evolve, mutate, bigMoney, withCard, twoCards, villageDraw, gardens, candidates, playGame, versus, findBest, quickPlan, mediumFor, hashKingdom };
 });

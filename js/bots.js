@@ -134,9 +134,18 @@
       const q = { i: o.i, name: o.name, bot: o === p ? mine : RIVAL, draw: o.draw.slice(), hand: o.hand.slice(),
         discard: o.discard.slice(), play: o.play.slice(), turns: o.turns };
       if (o !== p) { // hidden: their hand and draw order
-        const pool = shuf(q.hand.concat(q.draw), r);
-        q.hand = pool.splice(0, q.hand.length); q.draw = pool;
-      } else shuf(q.draw, r);
+        if (strat.look === 2) {
+          // look 2: a rival's unplayed cards are only known as a whole (gains are public, but hands are
+          // discarded unseen), so hand, draw and discard are dealt again from all of them, sorted first so
+          // where the hidden cards really sit can't change the result
+          const pool = shuf(q.hand.concat(q.draw, q.discard).sort(), r);
+          const h = q.hand.length, d = q.draw.length;
+          q.hand = pool.slice(0, h); q.draw = pool.slice(h, h + d); q.discard = pool.slice(h + d);
+        } else {
+          const pool = shuf(q.hand.concat(q.draw), r);
+          q.hand = pool.splice(0, q.hand.length); q.draw = pool;
+        }
+      } else shuf(strat.look === 2 ? q.draw.sort() : q.draw, r);
       return q;
     });
     const me = s.players[p.i];
@@ -193,14 +202,19 @@
     }
     if (set.indexOf(null) < 0 && (!ROLL.prune || near)) set.push(null);
     if (set.length < 2) return plan;
-    const key = (g.setup.seed >>> 0) + ':' + hash2(g.cur + '|' + p.turns + '|' + g.buys + '|' + g.coins + '|' + JSON.stringify(g.supply) + '|' +
-      g.players.map(o => o.draw.join() + '/' + o.hand.join() + '/' + o.discard.join() + '/' + o.play.join()).join('|'));
+    // look 2 (fair play, 2026-12-01): the key and the rollout seeds come only from what this seat can see
+    // (the Supply, scores, its own cards, each rival's card counts), never the game's seed or hidden order.
+    const pub = strat.look === 2 ? g.cur + '|' + p.turns + '|' + g.buys + '|' + g.coins + '|' + JSON.stringify(g.supply) + '|' + g.kingdom.join() + '|' +
+      g.players.map(o => (o === p ? o.draw.concat(o.hand, o.play).sort().join() + '/' + o.discard.slice().sort().join()
+        : o.draw.concat(o.hand, o.discard).sort().join() + '/' + o.hand.length + '/' + o.draw.length + '/' + o.play.join() + '/' + o.turns)).join('|') : null;
+    const key = (g.setup.seed >>> 0) + ':' + (pub ? 'L2' + hash2(pub) : hash2(g.cur + '|' + p.turns + '|' + g.buys + '|' + g.coins + '|' + JSON.stringify(g.supply) + '|' +
+      g.players.map(o => o.draw.join() + '/' + o.hand.join() + '/' + o.discard.join() + '/' + o.play.join()).join('|')));
     if (memo.has(key)) {
       const m = memo.get(key);
       if (m === null || (g.supply[m] > 0 && g.cost(m) <= g.coins)) return m;
     }
     const t0 = ROLL.stats ? Date.now() : 0;
-    const base = ((g.setup.seed >>> 0) ^ Math.imul(p.turns * 31 + g.buys, 2654435761)) >>> 0;
+    const base = pub ? parseInt(hash2(pub).split('.')[0], 36) >>> 0 : ((g.setup.seed >>> 0) ^ Math.imul(p.turns * 31 + g.buys, 2654435761)) >>> 0;
     // successive halving: every candidate gets n rollouts, the best two get n2 more each (same seeds for all)
     const sc = set.map(c => ({ c, w: 0, k: 0 }));
     // a fixed budget of simulated turns (not the clock, so a replay decides the same) keeps long endings fast

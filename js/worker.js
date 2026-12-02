@@ -1,5 +1,5 @@
 /* Runs the best-plan finder off the main thread so the page never freezes. */
-importScripts('cards.js?v=2', 'bots.js?v=4', 'odds.js?v=1', 'engine.js?v=3', 'strength-data.js?v=2', 'sim.js?v=5');
+importScripts('cards.js?v=2', 'bots.js?v=5', 'odds.js?v=1', 'engine.js?v=3', 'strength-data.js?v=2', 'sim.js?v=6');
 self.onmessage = function (e) {
   const d = e.data;
   try {

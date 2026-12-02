@@ -1,5 +1,12 @@
 # Dominion Lab — chat log
 
+## 2026-12-02 — computers pass (manager brief, all games)
+- **Asked:** "could you also deploy a bunch of agents to work on making the computers a lot better at the board and card games? I eventually want to make them all basically perfect, but let's just start with very very good for now, unless you think there's a better path to perfect."
+- **Decided:** arena first (frozen Hard of 2026-12-01). Fairness fix shipped (look 2). Plan v3 (Provincial-style evolved buy lists) built but left off: no clear gain once the look-ahead is on. Rival-plays-own-plan rollouts: no gain, dropped. Levels and names unchanged.
+- **Built:** tests/arena.js (paired seeds, both seats, look on/off, plan cache), tests/ai.test.js (4), bots.js look 2, sim.js `evolve`/`paired`/findBest v3 path (off), docs/ai-strength.md (method, sources, numbers, next steps); bots.js?v=5, sim.js?v=6, worker.js?v=7, app.js?v=20, build 21.
+- **Verified:** fairness test 3/16 changed choices on look 1, 0/16 on look 2; old plans replay move for move vs frozen bots. look 2 vs look 1 49.9% (576 games); v3+look 2 vs frozen Hard 51.6% +/- 2.3 (700 games); v3 alone 52.8% (2,400 games, no look). All node suites green; pwa-check 17/18 (same failure on main). WebKit 393x659: 12 turns vs Hard by taps, 1280x800: a game to the end, no console errors.
+- **Open:** a decisive gain needs engine plans and mid-game-only tuning (docs/ai-strength.md §5); real iPhone timing.
+
 ## 2026-11-27 — fit pass (manager brief, Tim: "make sure the user can actually see the full screen and everything")
 - **Built:** phone Supply piles fill the width (names 10px, cost/count 12px), 4+3 basics on narrow Supplies, phone played cards as wide tiles / name chips grouped by name, laptop cost/count 12px + played names 10px, 3-seat plates fit, counters 12px+. app.js?v=17, pwa data-version 18.
 - **Verified:** new `tests/fit-ui.mjs` (crowded 4-player late game: 12 in hand, 14 in play; + early game) at 393x659, 320x568, 659x393, 1280x800, 1440x900 in WebKit: 10/10 failed before, 10/10 pass after. engine 26, edge 15, smart 12, profile 6, fx 14, intrigue 32, online 7, pwa-check 18/18. Played a card + tapped a chip + crossed the 899px width in WebKit, 0 console errors. 320x460 and 568x320 looked at: no worse than before.
