@@ -2,8 +2,8 @@
    the computer levels' ratings, the achievements, the Daily game and turning a game into a result.
 
    What counts as one game: a whole game vs computers. Leaving before the end counts as a loss.
-   A game where you used Undo counts as "with help" and isn't rated. The guided first game and online
-   games aren't counted. Plain script: window.DomProfile in the browser, module.exports in node. */
+   A game where you used Undo counts as "with help" and isn't rated. Online games are logged but not
+   rated; the guided first game isn't counted. Plain script: window.DomProfile in the browser, module.exports in node. */
 (function (root) {
   'use strict';
   // Elo of each level from head-to-head games (tools/measure-levels.js, progress.md):
@@ -31,11 +31,25 @@
   // Today's Daily game: the same 2nd-edition kingdom and the same shuffles for everyone that day, you vs 1 Hard.
   const DAILY = { level: 'hard', opps: 1, edition: 2 };
 
+  // Names for the Stats tab (the game log, kit 2.0)
+  const LOG = { scoreName: 'Points', othersName: 'Best opponent', roundsName: 'Turns', note: 'No undo, hints or odds. Quitting is a loss.',
+    x: { prov: { name: 'Provinces', dp: 1 }, money: { name: 'Money per turn', dp: 1 }, eight: { name: 'Turns with $8 or more', pct: true }, deck: { name: 'Cards in your deck', dp: 1 }, act: { name: 'Actions played per turn', dp: 1 }, curse: { name: 'Curses', dp: 1 }, best: { name: 'Same buy as the simulator', pct: true } } };
+  const variant = v => (v.edition === 1 ? '1st' : '2nd') + ' edition' + (root.DomCards && (v.kingdom || []).some(c => (root.DomCards.CARDS[c] || {}).set === 'intrigue') ? ', Intrigue' : '');
+  const seatOf = (v, me) => (v.turns[0] ? (me - v.turns[0].seat + v.players.length) % v.players.length + 1 : null);
+  function details(v, me) {
+    const p = v.players[me], T = v.turns.filter(t => t.seat === me), A = T.filter((t, i) => v.over || i < T.length - 1), n = A.length, sum = f => A.reduce((a, t) => a + f(t), 0);
+    const key = l => l.slice().sort().join('|'), sg = A.filter(t => t.suggest), avg = f => (n ? Math.round(sum(f) / n * 100) / 100 : null);
+    return { score: p.vp, others: v.players.filter(q => q.seat !== me).map(q => q.vp), rounds: p.turns, players: v.players.length, seat: seatOf(v, me), variant: variant(v),
+      x: { prov: p.owned.Province || 0, money: avg(t => t.coins || 0), eight: n ? A.filter(t => t.coins >= 8).length / n : null, deck: p.total, act: avg(t => (t.played || []).filter(c => TREASURE.indexOf(c) < 0).length), curse: p.owned.Curse || 0,
+        best: sg.length ? sg.filter(t => key(t.suggest) === key(t.bought)).length / sg.length : null } };
+  }
+  const TREASURE = ['Copper', 'Silver', 'Gold', 'Farm', 'Harem'];
+
   function init(onDaily) {
     if (!root.Profile) return false;
     root.Profile.init({
       game: 'dominion', levels: LEVELS, achievements: ACH, draws: true,
-      modes: { computer: { name: 'vs computer' }, help: { name: 'With help' }, online: { hide: true } },
+      modes: { computer: { name: 'vs computer' }, help: { name: 'With help' }, online: { name: 'Online' } }, log: LOG,
       daily: { title: 'Daily kingdom', onPlay: () => onDaily && onDaily() },
     });
     return true;
@@ -75,7 +89,7 @@
     return { mode, level: mode === 'computer' ? g.level : null, won: w, draw, score: extra.vp, daily: !!g.daily, extra };
   }
 
-  const api = { LEVELS, ACH, DAILY, RANK, init, dailyKingdom, summary, result };
+  const api = { LEVELS, ACH, DAILY, RANK, LOG, variant, seatOf, details, init, dailyKingdom, summary, result };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.DomProfile = api;
 })(typeof window !== 'undefined' ? window : globalThis);

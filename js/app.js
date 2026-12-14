@@ -144,16 +144,18 @@
       if (!table || !table.online) { table = new OnlineTable(net.room); resetSel(); ui.prevTurns = -1; net.savedLast = false; }
       table.snap = snap;
       ME = snap.mySeat >= 0 ? snap.mySeat : 0;
-      if (snap.status === 'finished' && snap.pub && !net.savedLast) { net.savedLast = true; store.last = { view: DomOnlineGame.viewFromSnap(snap) }; save(); }
+      if (snap.status === 'finished' && snap.pub && !net.savedLast) { net.savedLast = true; store.last = { view: DomOnlineGame.viewFromSnap(snap) }; recordOnline(store.last.view); save(); }
     } else if (table && table.online) backToLocal();
     if (snap.status === 'closed' || snap.status === 'left') {
       store.online = false; save();
+      if (PF) PF[snap.status === 'closed' ? 'cancel' : 'abandon']('online');
       if (snap.status === 'closed') toast('The room was closed');
     }
     if (ui.tab === 'play') renderPlay();
   }
   function leaveOnline() {
     const r = net.room;
+    if (PF) PF.abandon('online');
     store.online = false; ui.online = false; save();
     backToLocal(); resetSel();
     if (r) r.leave().catch(() => {});
@@ -373,6 +375,7 @@
   // ================================================================== PLAY
   const vPlay = $('#v-play');
   function renderPlay() {
+    logSync();
     vPlay.classList.toggle('ingame', !!table);
     if (!table) dropFans();
     if (table) renderGame(); else if (ui.online) renderOnline(); else renderSetup();
@@ -405,6 +408,7 @@
     } else {
       body = '<div class="panel"><span class="label">Your name</span>' +
         '<input class="txt" id="on-name" maxlength="20" autocomplete="nickname" placeholder="Name" value="' + esc(store.settings.name || '') + '">' +
+        (PF ? PF.challengeHTML() : '') +
         '<button class="btn primary" data-on="create" style="width:100%">Create a room</button>' +
         '<p class="muted small" style="margin:0">Uses your kingdom, number of opponents and computer level. Open seats can be friends or computers.</p></div>' +
         '<div class="panel"><span class="label">Join a friend</span><div class="row">' +
@@ -432,6 +436,7 @@
       '<div class="label">Opponents</div><div class="seg" data-set="opps">' + [1, 2, 3].map(n => '<button aria-pressed="' + (s.opps === n) + '" data-v="' + n + '">' + n + '</button>').join('') + '</div>' +
       '<div class="row"><span class="label grow">Computer</span>' + qBtn(lv) + '</div>' +
       '<div class="seg" data-set="level">' + ['easy', 'medium', 'hard'].map(l => '<button aria-pressed="' + (s.level === l) + '" data-v="' + l + '">' + l[0].toUpperCase() + l.slice(1) + '<small>' + LEVEL_NOTE[l] + '</small></button>').join('') + '</div>' +
+      (PF ? PF.challengeHTML() : '') +
       '<div class="dealrow"><button class="btn primary" data-start' + (ui.starting ? ' disabled' : '') + '>' + (ui.starting ? 'Dealing the Daily… <span id="dailyprog">' + Math.round(ui.planProgress * 100) + '%</span>' : 'Deal') + '</button>' +
       '<div class="morerow"><button class="btn" data-on="open">Play online</button>' +
       (DP ? '<button class="btn" data-daily>' + (dailyDone() ? 'Daily ✓' : 'Daily') + '</button>' : '') +
@@ -462,7 +467,7 @@
     if (opt.first != null) setup.first = opt.first;
     table = new LocalTable(DomEngine.newGame(setup));
     fxs.fresh = true;
-    store.game = { state: table.state, started: Date.now(), planReady: !!(cached || opt.plan), level, opps,
+    store.game = { gid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), state: table.state, started: Date.now(), planReady: !!(cached || opt.plan), level, opps,
       undo: [], helped: false, recorded: false, daily: opt.daily || null, tutorial: !!opt.tutorial };
     resetSel(); ui.prevTurns = -1;
     save();
@@ -481,7 +486,7 @@
   }
   function undoShown() {
     const g = store.game;
-    return !!(table && !table.online && g && !g.daily && !g.tutorial);
+    return !!(table && !table.online && g && !g.daily && !g.tutorial) && !isChal();
   }
   function canUndo() {
     const g = store.game;
@@ -501,15 +506,45 @@
   // ---- My stats (js/profile.js + js/domprofile.js): one result per game vs computers.
   // A game left before the end counts as a loss; Undo makes it "with help" (not rated).
   const DP = window.DomProfile && window.Profile ? window.DomProfile : null;
+  const PF = DP ? window.Profile : null;
+  // ---- the game log (shared kit js/profile.js) follows the table: opens the record, or carries it on after a reload (repeats are ignored)
+  const slotNow = () => (table && table.online ? 'online' : 'g');
+  const isChal = () => !!PF && !!table && PF.isChallenge(slotNow());
+  /** Leaving a challenge game says what it costs first; otherwise the game's own question. */
+  function askLeave(slot, msg, yes, then) {
+    const o = PF && PF.openGame(slot);
+    if (o && o.c) PF.confirmQuit(slot).then(y => { if (y) then(); }); else confirmBox(msg, yes, then);
+  }
+  function logSync() {
+    if (!PF) return;
+    let code = null; try { code = localStorage.getItem('online.dominion'); } catch (e) { /* blocked */ }
+    const on = !!(table && table.online), g = store.game;
+    if (!on && !store.online && !code) PF.settle(false, 'online');
+    if (!g || g.tutorial) PF.settle(false);
+    if (on) {
+      const sn = table.snap, v = sn && sn.pub && sn.mySeat >= 0 ? table.view(ME) : null;
+      if (v && !v.over && sn.code) PF.begin({ slot: 'online', key: sn.code, mode: 'online', players: v.players.length, seat: DP.seatOf(v, ME), variant: DP.variant(v), opp: (sn.seats || []).filter(x => x.kind !== 'human').map(() => (sn.options || {}).level || 'medium') });
+      return;
+    }
+    if (!g || g.tutorial || g.recorded || g.finished || !g.level || !table) return;
+    const v = table.view(0);
+    PF.begin({ key: g.gid || 's' + g.started, mode: 'computer', level: g.level, players: v.players.length, seat: DP.seatOf(v, 0), variant: DP.variant(v), opp: new Array(v.players.length - 1).fill(g.level), daily: !!g.daily, seed: g.state.setup.seed, challenge: g.gid ? undefined : false });
+  }
+  function recordOnline(v) {
+    if (!PF || !PF.openGame('online') || !v.result) return;
+    const win = v.result.winners, w = win.indexOf(ME) >= 0, tie = w && win.length > 1;
+    try { PF.recordResult({ mode: 'online', level: null, won: w && !tie, draw: tie, score: v.players[ME].vp, log: Object.assign(DP.details(v, ME), { slot: 'online' }) }); } catch (e) { /* the stats never stop the game */ }
+  }
   function recordGame() {
     const g = store.game;
     if (!DP || !g || !g.state || g.recorded || g.tutorial || !g.level) return;
     g.recorded = true;
     try {
       const v = DomEngine.view(g.state, 0);
-      if (!v.over && !v.turns.some(t => t.seat === 0)) { save(); return; } // dealt and left at once: not a game
+      if (!v.over && !v.turns.some(t => t.seat === 0)) { PF.abandon(); save(); return; } // dealt and left at once: not a game
       const r = DP.result({ v, me: 0, level: g.level, helped: g.helped, daily: !!g.daily });
       if (g.daily) r.date = g.daily; // a Daily finished after midnight still belongs to the day it was dealt
+      r.log = Object.assign(DP.details(v, 0), v.over ? {} : { abort: true });
       window.Profile.recordResult(r);
     } catch (e) { /* the stats never stop the game */ }
     save();
@@ -752,8 +787,8 @@
       case 'deck': sheet('Your deck', deckHTML(v)); break;
       case 'log': sheet('What happened', logHTML(v)); break;
       case 'quit':
-        if (table.online) confirmBox(v.over ? 'Leave this room?' : 'Leave this online game? A computer takes your seat.', 'Leave', leaveOnline);
-        else confirmBox('Quit this game? It can\'t be resumed' + (store.game && !store.game.tutorial && !v.over && DP ? ' and counts as a loss in My stats.' : '.'), 'Quit', () => { if (!v.over) recordGame(); table = null; store.game = null; save(); resetSel(); renderPlay(); });
+        if (table.online) askLeave('online', v.over ? 'Leave this room?' : 'Leave this online game? A computer takes your seat.', 'Leave', leaveOnline);
+        else askLeave('g', 'Quit this game? It can\'t be resumed' + (store.game && !store.game.tutorial && !v.over && DP ? ' and counts as a loss in My stats.' : '.'), 'Quit', () => { if (!v.over) recordGame(); table = null; store.game = null; save(); resetSel(); renderPlay(); });
         break;
       case 'undo': undo(); break;
       case 'new':
@@ -1034,7 +1069,7 @@
     // online: the private half of a snapshot (my hand) can land a moment after the public half
     if (!v || !v.me) { dropFans(); vPlay.innerHTML = '<div class="setup"><p class="muted">Connecting…</p></div>'; return; }
     const p = v.pending;
-    const s = store.settings;
+    const s = isChal() ? Object.assign({}, store.settings, { hints: false, odds: false }) : store.settings; // no buy hints or odds in a challenge game
     // the game just ended at the table: the last turn stays in view a few seconds with the winner's plate glowing,
     // then the result (the Catan lesson, Tim 2026-11-25: "it instantly ends")
     if (v.over && ui.liveOf === table) {
@@ -1083,6 +1118,7 @@
     const empty = Object.keys(v.supply).filter(k => v.supply[k] === 0).length;
     const emptyTag = empty ? '<span class="emptytag' + (empty >= 2 ? ' warn' : '') + '">Empty ' + empty + '</span>' : '';
     const opps = '<div class="opps"><div class="oppseats">' + seatsHTML + '</div>' + emptyTag +
+      (isChal() ? PF.markHTML(slotNow()) : '') +
       (undoShown() && !v.over ? '<button class="icon-btn" data-btn="undo" aria-label="Undo" title="Undo"' + (canUndo() ? '' : ' disabled') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>' : '') +
       '<button class="icon-btn" id="btn-sheet-log" data-btn="log" aria-label="Log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>' +
       '<button class="icon-btn" data-btn="quit" aria-label="Quit game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
