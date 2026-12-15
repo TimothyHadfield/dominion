@@ -2,6 +2,7 @@
 
 ## START HERE
 Read order: this file → CLAUDE.md → docs/rules-check.md → docs/ideas.md → chat.md.
+2026-12-15 (plan only, NOTHING BUILT): near-unbeatable computer ("Expert", trained net + search over buys, trained in our own JS engine): docs/neural-computer-plan.md. Waiting on Tim's go for phases 0–1.
 2026-12-14 (build 22): **game log + challenge games** (profile kit 2.0, copied unchanged). `logSync()` in `js/app.js` runs on every `renderPlay()`; names and per-game numbers are `LOG`/`details` in `js/domprofile.js`. A challenge game has no Undo, buy hints or odds. Online games are now logged (not rated); not checked on live Firebase. Test: `node tests/challenge-ui.mjs <url> <outDir>`.
 2026-12-02 (build 21, computers pass): Hard's endgame look-ahead made strictly fair (look 2); stronger-plan search (plan v3, evolved plans) built and measured but NOT switched on: no clear gain with the look-ahead (51.6% +/- 2.3 vs the frozen Hard, 700 games). Arena `node tests/arena.js`; details docs/ai-strength.md.
 2026-12-01 (build 19): the log says "You win" and "You put a card onto your deck" (was "You wins", "their").
