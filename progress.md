@@ -85,7 +85,7 @@ Other players' sounds play at 0.75 volume. A whole computer turn is spaced out o
 - 2026-12-02: `tests/arena.js` caches plans in the OS temp folder (`dominion-arena-plans.json`, keyed `old2|`/`new3|` + kingdom). Delete it after changing the plan search of the same PLAN_V.
 - 2026-12-02: `tools/pwa-check.mjs` fails 1/18 ("old build's cache deleted after the new one installs") on main too (build 20), not caused by the computers pass. Not investigated.
 - 2026-12-01: `tests/edge.test.js` cuts the log-line expression out of `js/app.js` to check "your deck"; rewording that line means updating its regex.
-- **online.js cache stamp (2026-10-27):** every import of `js/online.js` uses `?v=a3d0418b`, the `_online` content stamp. After a re-copy: put the new stamp from `node ../_online/tools/stamp.mjs` there, bump the importing file's `?v=` (and pwa.js `data-version`), then `node ../_online/tools/stamp.mjs --check .` must say OK.
+- **online.js cache stamp (2026-10-27):** every import of `js/online.js` uses `?v=9e5f984d` (2026-12-16: + "Find players" button, 2-digit codes), the `_online` content stamp. After a re-copy: put the new stamp from `node ../_online/tools/stamp.mjs` there, bump the importing file's `?v=` (and pwa.js `data-version`), then `node ../_online/tools/stamp.mjs --check .` must say OK.
 - `js/online.js` is a COPY of `../_online/online.js`. Never edit it here; recopy when the shared module changes.
 - After changing any strategy in js/sim.js or js/bots.js: rerun `node tools/build-strength.js` (about 2.5 min) and `node tools/measure-levels.js`, then update STRENGTH_NOTE in js/app.js.
 - No build step: bump `?v=` in index.html when changing a js file after the first deploy.
