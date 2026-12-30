@@ -616,6 +616,17 @@
     const now = performance.now(), ts = e.timeStamp;
     return ts > 0 && ts <= now + 50 ? ts : now;
   }
+  // the big card shows all its words: long texts print a little smaller, then the picture gives way
+  function fitBig() {
+    const c = vPlay.querySelector('#g-side .cf.big'), t = c && c.querySelector('.tx');
+    if (!t || !t.clientHeight) return;
+    const cw = c.offsetWidth, over = () => { t.style.justifyContent = 'flex-start'; const o = t.scrollHeight > t.clientHeight; t.style.justifyContent = ''; return o; };
+    let f = parseFloat(getComputedStyle(t).fontSize), art = 0.52;
+    const text = min => { while (over() && f > min) { f = Math.max(min, f - 0.5); t.style.fontSize = f + 'px'; } };
+    text(12.5);
+    while (over() && art > 0.3) { art -= 0.02; c.style.setProperty('--art-h', cw * art + 'px'); }
+    text(10);
+  }
   // laptop: pointing at a Supply pile shows it big in the side card box (only while nothing is picked)
   const canHover = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
   function sideCard(name) {
@@ -624,6 +635,7 @@
     ui.hoverName = name;
     const show = name || ui.restCard;
     box.innerHTML = show && CARDS[show] ? face(show, { size: 'big', cls: name ? '' : 'rest' }) : '<div class="spot">Tap a card</div>';
+    fitBig();
   }
   if (canHover) {
     vPlay.addEventListener('mouseover', e => {
@@ -1300,6 +1312,7 @@
       v.result.winners.forEach(w => vPlay.querySelectorAll('.tbl-plate[data-chip="' + w + '"]').forEach(el => el.classList.add('won')));
       if (lastT && lastT.bought.length) { const pl = vPlay.querySelector('.supply .pile[data-tile="' + CSS.escape(lastT.bought[lastT.bought.length - 1]) + '"]'); if (pl) pl.classList.add('last'); }
     }
+    fitBig();
     // decks, hands of card backs and my hand fan (js/table.js)
     vPlay.querySelectorAll('.sdeck').forEach(el => TABLE.deck(el, Number(el.dataset.n), { cls: 'dom-back', perCard: 0.2, max: 5 }));
     vPlay.querySelectorAll('.sfan').forEach(el => {
