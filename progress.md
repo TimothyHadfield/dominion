@@ -83,6 +83,7 @@ Other players' sounds play at 0.75 volume. A whole computer turn is spaced out o
 ## Traps
 - 2026-12-02: the look-ahead memo (bots.js) keys look-2 choices on public info + seat only, not on the plan. Two different look-2 plans in the SAME seat position would share answers: in experiments give each variant its own key, or results come out exactly 50% (it happened once).
 - 2026-12-02: `tests/arena.js` caches plans in the OS temp folder (`dominion-arena-plans.json`, keyed `old2|`/`new3|` + kingdom). Delete it after changing the plan search of the same PLAN_V.
+- **2026-12-30: game-pwa kit 1.5.0** (build 24): the "New version" check no longer fires on a deploy that didn't happen. A newer server date is only a hint now; the live files must really differ (`js/pwa.js`, `sw.js`, `tools/pwa-check.mjs` copied unchanged).
 - 2026-12-02: `tools/pwa-check.mjs` fails 1/18 ("old build's cache deleted after the new one installs") on main too (build 20), not caused by the computers pass. Not investigated.
 - 2026-12-01: `tests/edge.test.js` cuts the log-line expression out of `js/app.js` to check "your deck"; rewording that line means updating its regex.
 - **online.js cache stamp (2026-10-27):** every import of `js/online.js` uses `?v=9e5f984d` (2026-12-16: + "Find players" button, 2-digit codes), the `_online` content stamp. After a re-copy: put the new stamp from `node ../_online/tools/stamp.mjs` there, bump the importing file's `?v=` (and pwa.js `data-version`), then `node ../_online/tools/stamp.mjs --check .` must say OK.
