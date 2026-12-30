@@ -2,7 +2,7 @@
 
 ## START HERE
 Read order: this file → CLAUDE.md → docs/rules-check.md → docs/ideas.md → chat.md.
-2026-12-30 (build 26): profile kit 2.4.0, files swapped only (games between friends aren't wired here, so that part stays off).
+2026-12-30 (build 26): profile kit 2.4.1, files swapped only (games between friends aren't wired here, so that part stays off).
 2026-12-30 (build 25, new-user test): the laptop's **large card shows all its words** (`fitBig()` in `js/app.js`: long texts print a little smaller, then the picture gives way, never under 10 px). Test: `node tests/bigcard-ui.mjs` (every card, 1440 and 1280). Profile kit 2.3.0 (the game's own Back handling stays in charge).
 2026-12-15 (plan only, NOTHING BUILT): near-unbeatable computer ("Expert", trained net + search over buys, trained in our own JS engine): docs/neural-computer-plan.md. Waiting on Tim's go for phases 0–1.
 2026-12-14 (build 22): **game log + challenge games** (profile kit 2.0, copied unchanged). `logSync()` in `js/app.js` runs on every `renderPlay()`; names and per-game numbers are `LOG`/`details` in `js/domprofile.js`. A challenge game has no Undo, buy hints or odds. Online games are now logged (not rated); not checked on live Firebase. Test: `node tests/challenge-ui.mjs <url> <outDir>`.
