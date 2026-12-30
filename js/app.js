@@ -624,7 +624,7 @@
     let f = parseFloat(getComputedStyle(t).fontSize), art = 0.52;
     const text = min => { while (over() && f > min) { f = Math.max(min, f - 0.5); t.style.fontSize = f + 'px'; } };
     text(12.5);
-    while (over() && art > 0.3) { art -= 0.02; c.style.setProperty('--art-h', cw * art + 'px'); }
+    while (over() && art > 0.27) { art -= 0.02; c.style.setProperty('--art-h', cw * art + 'px'); }
     text(10);
   }
   // laptop: pointing at a Supply pile shows it big in the side card box (only while nothing is picked)

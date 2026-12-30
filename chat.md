@@ -1,5 +1,9 @@
 # Dominion Lab — chat log
 
+## 2026-12-30 — new-user test fix, build 25 (builder, manager brief)
+- **Asked:** fix what the new-user test found: the large card at the top right (laptop) cut its own text (Remodel).
+- **Fixed:** as in progress.md. `tests/bigcard-ui.mjs` failed on the old code for the cards with longer texts and passes now for every card.
+
 ## 2026-12-02 — computers pass (manager brief, all games)
 - **Asked:** "could you also deploy a bunch of agents to work on making the computers a lot better at the board and card games? I eventually want to make them all basically perfect, but let's just start with very very good for now, unless you think there's a better path to perfect."
 - **Decided:** arena first (frozen Hard of 2026-12-01). Fairness fix shipped (look 2). Plan v3 (Provincial-style evolved buy lists) built but left off: no clear gain once the look-ahead is on. Rival-plays-own-plan rollouts: no gain, dropped. Levels and names unchanged.
