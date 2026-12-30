@@ -625,6 +625,17 @@
     #table { grid-template-rows: auto 24px 38px minmax(0, 1fr) 20px 36px; }
     .play .cards.chips { gap: 2px 4px; padding: 1px 2px; } .play .cards.chips .cf { padding: 1px; }
   }
+/* the game's icon at the top left: opens the menu of all games (on a laptop the menu on the edge has it) */
+.hub { position: relative; flex: none; display: block; width: 26px; height: 26px; }
+:not(.hero) > .hub img { display: block; width: 26px; height: 26px; border-radius: 6px; }
+.hub::after { content: ""; position: absolute; inset: -8px -10px -8px -8px; }
+.hero .hub { width: auto; height: auto; } .hero .hub img, .hero .hub svg { display: block; }
+.opps .hub { align-self: center; }
+@media (min-width: 900px) { :not(.hero) > .hub { display: none; } }
+/* 3 seats: the row stays clear of the icon and every name still fits */
+@media (max-width: 430px) { .opps:has(.seat:nth-child(3)) { gap: 4px; } .oppseats:has(> .seat:nth-child(3)) { gap: 3px; } .oppseats:has(> .seat:nth-child(3)) .seat .tbl-plate { font-size: 10.5px; padding: 1px 3px; letter-spacing: -.01em; } }
+@media (max-width: 360px) { .opps:has(.seat:nth-child(3)) { gap: 3px; } .opps:has(.seat:nth-child(3)) .icon-btn { width: 30px; } .opps:has(.seat:nth-child(3)) .hub, .opps:has(.seat:nth-child(3)) .hub img { width: 22px; height: 22px; } }
+@media (max-width: 899px) and (orientation: landscape) { .oppseats:has(> .seat:nth-child(3)) .seat .tbl-plate { gap: 2px; padding: 1px 2px; } .opps:has(.seat:nth-child(3)) .icon-btn { width: 30px; } }
 </style>
 </head>
 <body>
@@ -658,7 +669,7 @@
 <script src="js/domprofile.js?v=4"></script>
 <script src="js/coach.js?v=3"></script>
 <script src="js/domcoach.js?v=2"></script>
-<script src="js/pwa.js?v=30" data-version="30"></script>
-<script src="js/app.js?v=26"></script>
+<script src="js/pwa.js?v=31" data-version="31"></script>
+<script src="js/app.js?v=27"></script>
 </body>
 </html>

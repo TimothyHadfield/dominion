@@ -428,7 +428,7 @@
       'Easy buys only money. Medium adds the strongest single card. Hard plays the best plan the simulator finds for this kingdom.';
     // two halves of one panel (kingdom | players + buttons): stacked on a tall phone, side by side on a phone on its side
     vPlay.innerHTML = '<div class="setup main-setup">' +
-      '<div class="hero"><img src="icon.svg" alt=""><div class="grow"><h1>Dominion Lab</h1><p>The base game vs measured computers, with live odds.</p></div>' +
+      '<div class="hero"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="grow"><h1>Dominion Lab</h1><p>The base game vs measured computers, with live odds.</p></div>' +
       (store.last ? '<button class="btn small ghost" data-go="study">Study last game</button>' : '') +
       (DP ? '<button class="btn small ghost pf-open" data-stats>' + window.Profile.avatarSVG(window.Profile.avatar, 22) + 'My stats</button>' : '') + '</div>' +
       '<div class="panel pa">' +
@@ -1131,7 +1131,7 @@
       '<div class="sdisc' + (pl.discardTop ? '" data-look="' + esc(pl.discardTop) : ' tbl-spot') + '">' + (pl.discardTop ? face(pl.discardTop, { size: 'xs' }) : '') + '</div></div></div>').join('');
     const empty = Object.keys(v.supply).filter(k => v.supply[k] === 0).length;
     const emptyTag = empty ? '<span class="emptytag' + (empty >= 2 ? ' warn' : '') + '">Empty ' + empty + '</span>' : '';
-    const opps = '<div class="opps"><div class="oppseats">' + seatsHTML + '</div>' + emptyTag +
+    const opps = '<div class="opps"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="oppseats">' + seatsHTML + '</div>' + emptyTag +
       (isChal() ? PF.markHTML(slotNow()) : '') +
       (undoShown() && !v.over ? '<button class="icon-btn" data-btn="undo" aria-label="Undo" title="Undo"' + (canUndo() ? '' : ' disabled') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>' : '') +
       '<button class="icon-btn" id="btn-sheet-log" data-btn="log" aria-label="Log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>' +
