@@ -1,6 +1,7 @@
 # Dominion Lab — progress
 
 ## START HERE
+2027-01-01: shared kits updated (`online.js` e980ca45, profile 2.5.2, fx 1.0.4). In `js/app.js`: a room the kit still remembers is kept after a reload without internet (`kitRoom()`); Back while still asking a host stops asking, with no message, and the form is free again (`net.snap = null` on leaving). Checked with two headless WebKit phones on the Firebase emulator: join and leave, reload without internet, host reload right after a friend's move. Not on a real iPhone.
 Read order: this file → CLAUDE.md → docs/rules-check.md → docs/ideas.md → chat.md.
 2026-12-30 (build 28): profile kit 2.4.2 + shared `online.js` a77165e1 (a winner who leaves a finished online game keeps their name), files swapped only (games between friends aren't wired here, so that part stays off).
 2026-12-30 (build 25, new-user test): the laptop's **large card shows all its words** (`fitBig()` in `js/app.js`: long texts print a little smaller, then the picture gives way, never under 10 px). Test: `node tests/bigcard-ui.mjs` (every card, 1440 and 1280). Profile kit 2.3.0 (the game's own Back handling stays in charge).

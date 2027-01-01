@@ -121,10 +121,12 @@
   // The module and Firebase load only when someone opens online play.
   function OnlineTable(room) { this.online = true; this.room = room; this.snap = room.view(); }
   OnlineTable.prototype.view = function () { return DomOnlineGame.viewFromSnap(this.snap); };
-  const net = { room: null, snap: null, busy: false, sentV: null, timer: null, savedLast: false, connecting: false };
+  const net = { room: null, snap: null, busy: false, sentV: null, timer: null, savedLast: false, connecting: false, joining: false };
+  const kitRoom = () => { try { return !!localStorage.getItem('online.dominion'); } catch (e) { return false; } };
+  if (kitRoom()) store.online = true;   // a reload without internet dropped our own mark, but the kit kept the room: try it again
   function loadOnline() {
     if (net.room) return Promise.resolve(net.room);
-    return import(new URL('js/online.js?v=b68202f2', location.href).href).then(mod => {
+    return import(new URL('js/online.js?v=e980ca45', location.href).href).then(mod => {
       if (net.room) return net.room;
       net.room = mod.createOnline({ game: DomOnlineGame.game, gameId: 'dominion', botDelayMs: 700 });
       // "Find players" (shared online.js): lists waiting rooms; a tap types the code and presses Join.
@@ -159,7 +161,7 @@
     const r = net.room;
     if (PF) PF.abandon('online');
     store.online = false; ui.online = false; save();
-    backToLocal(); resetSel();
+    net.snap = null; backToLocal(); resetSel();
     if (r) r.leave().catch(() => {});
     renderPlay();
   }
@@ -171,6 +173,7 @@
     }
     if (k === 'back') {
       if (net.snap && net.snap.status === 'lobby') { confirmBox('Leave this room?', 'Leave', leaveOnline); return; }
+      if (net.joining) { leaveOnline(); return; }   // still asking the host: stop asking
       ui.online = false; renderPlay(); return;
     }
     if (k === 'start') {
@@ -199,10 +202,10 @@
         const plan = cached ? cached[0].strat : DomSim.quickPlan(kd);
         const seats = ['human'].concat(new Array(store.settings.opps).fill('empty'));
         r = await room.createRoom({ name, seats, options: { kingdom: kd, edition: ed, level: store.settings.level, plan } });
-      } else r = await room.joinRoom(code, name);
+      } else { net.joining = true; r = await room.joinRoom(code, name); }
     } catch (e) { r = { ok: false, message: 'Online play couldn’t load. Check your internet.' }; }
-    net.connecting = false;
-    if (r.ok) { store.online = true; save(); } else toast(r.message);
+    net.connecting = net.joining = false;
+    if (r.ok) { store.online = true; save(); } else if (!r.left) toast(r.message);   // left = went away before the host answered
     renderPlay();
   }
 
@@ -347,6 +350,7 @@
     closeOverlays();
     const tab = (e.state && e.state.tab) || 'play';
     if (had && tab === ui.tab) return; // Back only closed the sheet
+    if (net.joining) leaveOnline();
     showTab(tab, false);
   });
 
@@ -1559,8 +1563,8 @@
     ui.online = true; net.connecting = true; renderPlay();
     loadOnline().then(r => r.resume()).then(ok => {
       net.connecting = false;
-      if (!ok) { store.online = false; ui.online = false; save(); }
-      renderPlay();
+      if (!ok) { store.online = false; ui.online = false; }
+      save(); renderPlay();
     }).catch(() => { net.connecting = false; renderPlay(); });
   }
   window.addEventListener('storage', e => {

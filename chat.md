@@ -1,5 +1,7 @@
 # Dominion Lab — chat log
 
+## 2027-01-01 — shared kits e980ca45 / 2.5.2 / 1.0.4 (builder rollout-A): copied in, three small changes around joining, leaving and reloading a room; see progress.md.
+
 ## 2026-12-30 — new-user test fix, build 25 (builder, manager brief)
 - **Asked:** fix what the new-user test found: the large card at the top right (laptop) cut its own text (Remodel).
 - **Fixed:** as in progress.md. `tests/bigcard-ui.mjs` failed on the old code for the cards with longer texts and passes now for every card.
