@@ -1,0 +1,62 @@
+# The Gardens fix (docs/gardens-hole.md) on GitHub Actions. Plain Node, nothing to install.
+# What each step runs, with all sizes and seeds: tools/gardens/job.js.
+# Start one step: push a branch named gardens-run/<name> holding .github/gardens-run.json:
+#   {"step": "dev", "jobs": [["try.js 14 7205 both 20 ^k", ...up to 4 side by side], ...]}   development seeds only
+#   {"step": "bars"}                                                                        the counted bars, once
+# Never more than 6 jobs at a time.
+name: gardens
+
+on:
+  push:
+    branches: ['gardens-run/**']
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+      step: ${{ steps.p.outputs.step }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: node tools/gardens/job.js plan | tee -a "$GITHUB_OUTPUT"
+
+  work:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: ${{ matrix.part.name }}
+        run: node tools/gardens/job.js run ${{ matrix.part.i }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.part.name }}
+          path: out/
+          retention-days: 90
+
+  verdict:
+    needs: [plan, work]
+    if: needs.work.result == 'success' && needs.plan.outputs.step == 'bars'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+          merge-multiple: true
+      - run: node tools/gardens/verdict.js all | tee -a "$GITHUB_STEP_SUMMARY"

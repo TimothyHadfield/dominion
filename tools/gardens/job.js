@@ -1,0 +1,39 @@
+// What each GitHub step runs (workflow .github/workflows/gardens.yml). The sizes and seeds of the counted bars are here.
+//   node tools/gardens/job.js plan           the jobs, for the workflow
+//   node tools/gardens/job.js run <number>   runs one job's commands, 4 side by side (logs in out/)
+'use strict';
+const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
+const LANES = 4;
+// [name, a, b, group, seed, kingdoms, commands]; 10 pairs each
+const MATCHES = [];
+const SEARCH = { group: 'both', seed: 4301, kingdoms: 12 };
+function bars() {
+  const cmds = [];
+  for (const [name, a, b, group, seed, n, by] of MATCHES) for (let q = 0; q < by; q++)
+    cmds.push(['match.js', '--a', a, '--b', b, '--group', group, '--seed', seed, '--from', q * n / by, '--to', (q + 1) * n / by, '--pairs', 10, '--out', 'out/' + name + '-' + q + '.json']);
+  for (let i = 0; i < SEARCH.kingdoms; i++) cmds.push(['search.js', '--target', 'new', '--group', SEARCH.group, '--seed', SEARCH.seed, '--from', i, '--to', i + 1, '--out', 'out/search-' + i + '.json']);
+  const jobs = Array.from({ length: 6 }, () => []);
+  cmds.forEach((c, i) => jobs[i % 6].push(c));
+  return jobs;
+}
+function parts(c) {
+  const jobs = c.step === 'bars' ? bars() : c.step === 'dev' ? c.jobs.map(j => j.map(s => s.split(' '))) : null;
+  if (!jobs || jobs.length > 6) throw new Error('unknown step, or more than 6 jobs');
+  return jobs.map((run, i) => ({ name: c.step + '-' + i, run: run.map(a => a.map(String)) }));
+}
+module.exports = { bars, parts, MATCHES, SEARCH };
+if (require.main === module) {
+  const c = JSON.parse(fs.readFileSync('.github/gardens-run.json', 'utf8')), ps = parts(c);
+  if (process.argv[2] === 'plan') console.log('step=' + c.step + '\nparts=' + JSON.stringify(ps.map((p, i) => ({ i, name: p.name }))));
+  else {
+    const todo = ps[Number(process.argv[3])].run.slice(); let n = 0;
+    fs.mkdirSync('out', { recursive: true });
+    const next = () => {
+      const a = todo.shift(); if (!a) return;
+      const log = 'out/log-' + process.argv[3] + '-' + n++ + '.txt', fd = fs.openSync(log, 'w');
+      const ch = spawn(process.execPath, [path.join(__dirname, a[0])].concat(a.slice(1)), { stdio: ['ignore', fd, fd] });
+      ch.on('close', code => { fs.closeSync(fd); if (code !== 0) process.exitCode = 1; console.log('+ ' + a.join(' ') + '\n' + fs.readFileSync(log, 'utf8').trim() + (code ? '\nexit code ' + code : '')); next(); });
+    };
+    for (let i = 0; i < LANES; i++) next();
+  }
+}
