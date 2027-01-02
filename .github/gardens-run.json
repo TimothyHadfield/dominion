@@ -1,0 +1,23 @@
+{
+ "step": "dev",
+ "jobs": [
+  [
+   "many.js --me medium --them old --np 3 --seed 7833 --from 0 --to 40 --shuffles 3 --out out/people-medium-old-3.json",
+   "many.js --me medium --them new --np 3 --seed 7833 --from 0 --to 40 --shuffles 3 --out out/people-medium-new-3.json",
+   "many.js --me other --them old --np 3 --seed 7833 --from 0 --to 40 --shuffles 3 --out out/people-other-old-3.json",
+   "many.js --me other --them new --np 3 --seed 7833 --from 0 --to 40 --shuffles 3 --out out/people-other-new-3.json",
+   "many.js --me money --them old --np 3 --seed 7833 --from 0 --to 40 --shuffles 3 --out out/people-money-old-3.json",
+   "many.js --me money --them new --np 3 --seed 7833 --from 0 --to 40 --shuffles 3 --out out/people-money-new-3.json",
+   "many.js --me one --them old --np 3 --seed 7833 --from 0 --to 40 --shuffles 3 --out out/people-one-old-3.json",
+   "many.js --me one --them new --np 3 --seed 7833 --from 0 --to 40 --shuffles 3 --out out/people-one-new-3.json",
+   "many.js --me medium --them old --np 4 --seed 7834 --from 0 --to 40 --shuffles 3 --out out/people-medium-old-4.json",
+   "many.js --me medium --them new --np 4 --seed 7834 --from 0 --to 40 --shuffles 3 --out out/people-medium-new-4.json",
+   "many.js --me other --them old --np 4 --seed 7834 --from 0 --to 40 --shuffles 3 --out out/people-other-old-4.json",
+   "many.js --me other --them new --np 4 --seed 7834 --from 0 --to 40 --shuffles 3 --out out/people-other-new-4.json",
+   "many.js --me money --them old --np 4 --seed 7834 --from 0 --to 40 --shuffles 3 --out out/people-money-old-4.json",
+   "many.js --me money --them new --np 4 --seed 7834 --from 0 --to 40 --shuffles 3 --out out/people-money-new-4.json",
+   "many.js --me one --them old --np 4 --seed 7834 --from 0 --to 40 --shuffles 3 --out out/people-one-old-4.json",
+   "many.js --me one --them new --np 4 --seed 7834 --from 0 --to 40 --shuffles 3 --out out/people-one-new-4.json"
+  ]
+ ]
+}
