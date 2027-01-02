@@ -8,6 +8,17 @@
 **Status:** NOTHING IS BUILT. Part of `manager-data/board-games-ai-plan.md` (game #10); its shared rule applies.
 
 ---
+## WHERE THE PILOT STANDS (2027-01-02)
+Opponent: the frozen Hard WITH the Gardens hole (the fix is branch `hard-gardens`; don't mix it in). Job-hours used before `dev`: 4.5 of 40.
+
+| Step | Run | Result |
+|---|---|---|
+| bench | 53267765218 | done; found the Gardens hole |
+| data | 53269905152 | done; 1,046,650 training and 62,551 held-out positions |
+| train | 53275241951 | done, read once (held-out kingdoms): `pickR2` net 0.226, no-derived net 0.226, shuffled control -0.001; `gain` at margin 0.01: net +1.40 points a position (se 0.14), no-derived +1.41, shuffled -6.1. Nothing here stops the pilot; the derived inputs add nothing |
+| dev | started from `net-run/dev` with `{"step":"dev","trainRun":"53275241951"}` | read the `verdict` job once: pick the margin by the rule below, check the stop rules |
+| final | not started | `{"step":"final","trainRun":"53275241951","margin":<chosen>}` on branch `net-run/final` |
+
 ## AUDITOR'S CHANGE, 2027-01-01 (overrides the old text below wherever they differ; the old text is kept unchanged)
 Status now: phase 0 tools and the network pilot are built on branch `neural-computer` (`tools/net/`, `tests/net.test.js`,
 `.github/workflows/net.yml`). No counted game played, no GitHub run started, nothing on the site.
