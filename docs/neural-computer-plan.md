@@ -49,6 +49,14 @@ The six out of `bench`'s nine: left out are the Gardens rush (needs that pair), 
 **3. Harder plan search** `{"step":"hy-holes"}`, seed 1851, 3 jobs: 24 new val kingdoms without the pair, 160 changes each (40 before), starting from Hard's finalists, all partners, the six standard
 strategies and every saved plan that fits; the best find replayed on 100 new pairs. **Passes when no find is above 55% with its lower bound above 50%.** Read once.
 
+**STATE (2027-01-02): Expert is live (main c88f608, build 39). Nothing is running. Job-hours used: 15.9 of 40.** What to do with the rest: the next section, a proposal, NOT started.
+**The recipe mix is dropped, not unfinished.** Known: mixing the Gardens + Workshop recipes got 89.8 / 80.0 / 77.3% against Big Money / Medium / the best other plan, where the live recipe gets
+97.7 / 83.8 / 81.0%. So it costs points against simple plans; its run against the searched counter (53306612413) was cancelled unread. Details: branch `hard-gardens-mix`.
+
+**STEP 4, RESULT: NO HOLE, read once** (run 53316192058, 0.10 job-hours): the open plan gets **50.1% [48.1, 52.2]** against the hybrid in 2,000 games; the bar was a lower bound above 52%. The 55.5% of step 3 was
+mostly luck. Explanation only: on the same shuffles it gets 54.9% [52.7, 57.0] against live Hard, so the network is the better one there. So step 3 stands without an open kingdom.
+(The saved file of step 3 keeps only buy rules. The plan also has the flag `ppr`; without it the 200 old games give 55.0, with it exactly 55.5. Checked before the run; `tools/net/holes.js` should save whole plans.)
+
 **STEP 4, IS THAT ONE A REAL HOLE? Written before its first game (2027-01-02, the lead's order).** `{"step":"hy-replay"}`, seed 1861, 1 job, under 1 job-hour: the open plan of step 3 in its own kingdom against the
 hybrid, 1,000 pairs (2,000 games), fresh shuffles (`tools/net/replay.js`). **A real hole = the lower 95% bound above 52%.** Read once. For explanation only, never for the verdict: the same plan and shuffles
 against live Hard, to see whether the network or Hard itself is the weak part.
@@ -77,6 +85,31 @@ So the net's gain is not only about beating Hard. Limits: these are fixed simple
 
 **If 1 fails:** one training round, about 6 job-hours, without those kingdoms and with the standard strategies as half of the rivals; then 1 again on a new seed.
 **Stop and report after step 1: the auditor reads it.** At most 7 jobs at once over all Dominion lines. Verdict: `node tools/net/hybrid-verdict.js six <folder>`.
+
+## PROPOSAL: THE REMAINING 24 JOB-HOURS (2027-01-02). NOT STARTED, waits for the lead
+**Goal:** harder for people to beat. More points against Hard don't count.
+
+**The gap.** Everything so far was measured against plans that buy by a fixed list and play their Actions by Hard's fixed order. Every hole search does that too. A good person does two things none of them can:
+1. **Builds an engine and plays it well:** trims the deck, lines up Villages and card drawers, draws the whole deck, buys two Provinces in a turn.
+2. **Changes the plan during the game:** goes for the piles, or for Duchies, when the computer's deck shows it.
+
+The Expert also plays its own Actions by Hard's fixed order, so it can't run such a deck well either. How much this costs is **not known**; it is the largest untested risk (reasoned).
+
+| Step | What | Job-hours (estimates) | Goes on when |
+|---|---|---|---|
+| A. A rival that plays like a good person | Buys from an engine list (trim, Villages, drawers, extra buys), chooses each Action and buy by playing the turn out many times, sees only what a person sees. First it must beat Hard's own way of playing the same list, or it proves nothing. Then 1,000 games against the Expert, on kingdoms that allow an engine and on ordinary ones | 4 | it gets above 50% (whole interval) in either group. **If not: stop here. People are then unlikely to do much better, and the hours are saved** |
+| B. Cure, cheapest first | 1. The Expert plays its Actions by the same playing-out, only in its worker and within 1.5 s on a slowed phone. 2. Only if that isn't enough: one training round with the rival of A as a third of the opponents | 1: 3; 2: 9 | 1: the rival's share falls by 3 points or more, whole interval below 0 |
+| C. Check | New seeds: the rival below 50%, the six standard strategies no better than now, no new hole in 24 kingdoms, not below today's Expert | 4 | all four |
+| Left over | | 4 | |
+
+**Free and more telling than any of this:** how Tim and friends really do against the Expert. Their profiles already count it per level on each device. About 30 games by good players would say more about people than
+another 10,000 computer games. Sending those records anywhere would be a privacy decision, so it isn't part of this.
+
+**Not worth the hours now:** another plain self-play round (round 1 gave no visible gain against Hard), searching more simple plans (0 holes in 24 + 8 kingdoms without the pair), training on Gardens + Workshop (the recipe is
+already the better computer there; what is left is the known 57.3% counter, which few people would find).
+
+**How this could be wrong:** the rival of A may be a weak engine player, and then its losing says little. That is why it must first beat Hard's way of playing the same list. And the base set has few cards that make engines
+strong, so step A may well end it.
 
 ## SELF-PLAY ROUND 1: RESULT (2027-01-02, run 53300420570, each number read once). STOPPED HERE: the auditor reads this before round 2
 | Test (val kingdoms, whole games, look-ahead on, margin 0.02) | Result |
