@@ -5,13 +5,22 @@
 is still the old one). No bar has been played: seeds 4201, 4301, 4401, 4501, 4601, 4602, 4701 and 4702 are unread.**
 `node tests/gardens.test.js` was run on the unfixed recipe and fails where it must: new against old 50.0%, found plan against new 85.9%.
 
-**Playing on GitHub** (workflow `gardens.yml`, a push of `gardens-run/<name>` holding `.github/gardens-run.json` starts it):
+**Read from GitHub**
+- Step 1 is complete (run 53279264813): without Workshop there is no hole. found6 on `helper`, found5 and found6 on `nohelper`: 0 of 800 games each.
+  Plan searches 1202 and 1203: 0 holes in 12 kingdoms, means 43.3% and 44.1%.
+- dev1 (run 53278149329, development seeds, no look-ahead): **z3 is NOT good enough: searched counter-plans beat it with 80 to 91%.** Lane 1 found a much
+  sturdier recipe, `L1champ6` in `tools/gardens/field.json` (2 Workshops, Duchy whenever $5, Gardens once someone took one, or more than
+  3 Workshops are gone, up to 7 Silvers): money 96, Medium 88, best other plan 84, old rush 95, found plans 98, its own best counter 43 (of 100 each).
+- The same weakness exists with Ironworks (in live Hard: z3 wins 85 against the rush there). Not changed here: the fix is for Gardens + Workshop only.
+- dev2 (`gardens-run/dev2`, run 53281709170): that recipe and its relatives against the 10 hardest of all 50 plans, more rounds, more counter searches.
+
+**Started on GitHub earlier** (workflow `gardens.yml`, a push of `gardens-run/<name>` holding `.github/gardens-run.json` starts it):
 - `gardens-run/dev1`, run 53278149329, development seeds: `duel.js` looks for a recipe and for the best counter-plan to it, in turns (up to 150 minutes);
   also `try.js` on Ironworks and Woodcutter.
 - `gardens-run/step1`: the rest of step 1 (found6 on `helper`, both on `nohelper`, searches 1202 and 1203).
 
 **Next, in this order**
-1. Read dev1. Choose the recipe: about 85 to 93 against money as z3, and the smallest loss to its best counter-plan (z3 loses about 45 to 55 to "1 first + e").
+1. Read dev2. Choose the recipe with the smallest loss to its best counter-plan among those with money at 90 or more and the best other plan at 75 or more.
 2. Put it in `gardens()` in `js/sim.js`, for Workshop only unless `try.js` / `duel.js` show the same gain for Ironworks or Woodcutter. Check 3 and 4 players: `node tools/gardens/multi.js 12 7501 24`.
 3. `gardens:Workshop` in `js/strength-data.js` (same method as `tools/build-strength.js`: 2,000 games, seed 4242); raise the `?v=` stamps
    (sim.js and strength-data.js in `index.html` and `js/worker.js`, worker.js in `js/app.js`, app.js in `index.html`).
