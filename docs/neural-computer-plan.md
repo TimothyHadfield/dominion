@@ -49,7 +49,8 @@ The six out of `bench`'s nine: left out are the Gardens rush (needs that pair), 
 **3. Harder plan search** `{"step":"hy-holes"}`, seed 1851, 3 jobs: 24 new val kingdoms without the pair, 160 changes each (40 before), starting from Hard's finalists, all partners, the six standard
 strategies and every saved plan that fits; the best find replayed on 100 new pairs. **Passes when no find is above 55% with its lower bound above 50%.** Read once.
 
-**STATE (2027-01-02): Expert is live (main c88f608, build 39). Nothing is running. Job-hours used: 15.9 of 40.** What to do with the rest: the next section, a proposal, NOT started.
+**STATE (2027-01-02): Expert is live (main c88f608, build 39). Nothing is running. Job-hours used: 20.1 of 40.** Step A of the proposal is done and found a real weakness: a rival that plays
+engines well beats the Expert 67.4% ("THE ENGINE RIVAL: RESULT" below). Next: the auditor reads it. No training before that.
 **The recipe mix is dropped, not unfinished.** Known: mixing the Gardens + Workshop recipes got 89.8 / 80.0 / 77.3% against Big Money / Medium / the best other plan, where the live recipe gets
 97.7 / 83.8 / 81.0%. So it costs points against simple plans; its run against the searched counter (53306612413) was cancelled unread. Details: branch `hard-gardens-mix`.
 
@@ -85,6 +86,27 @@ So the net's gain is not only about beating Hard. Limits: these are fixed simple
 
 **If 1 fails:** one training round, about 6 job-hours, without those kingdoms and with the standard strategies as half of the rivals; then 1 again on a new seed.
 **Stop and report after step 1: the auditor reads it.** At most 7 jobs at once over all Dominion lines. Verdict: `node tools/net/hybrid-verdict.js six <folder>`.
+
+## THE ENGINE RIVAL: RESULT (run 53326571673, read once, 2027-01-02). THE EXPERT HAS A REAL WEAKNESS. Stopped here: no training, the auditor looks first
+| Read | Result |
+|---|---|
+| 1. the rival against live Hard | **73.1% [68.4, 77.9]**: a real engine player |
+| 2. the rival against the Expert | **67.4% [62.4, 72.4]: clearly above 50%** (1,152 games, 72 held-out kingdoms) |
+
+**Job-hours: 4.17 for this step, 0.17 OVER the limit of 4** (tryouts 0.60, counted games 3.57; the estimate before the launch was about 2). In all 20.1 of 40.
+
+**Where (explanation only, looked at afterwards):** worst with cards that trim the deck: Chapel or Sentry 76.3% [70.4, 82.2], Chapel 78.0%; without them 58.4% [51.5, 65.4]. Witch or not makes no difference.
+**How common:** 23% of all random kingdoms are of this kind, 13% with Chapel or Sentry and 10% without (counted over 20,000 random kingdoms). Other kinds were not tested.
+
+**What the rival does that the Expert doesn't (measured, a game):**
+- It builds an engine: 3.1 Villages against 0.3, 1.2 Laboratories against 0.2, 1.0 Festivals against 0.2, and much less money (1.6 Silver against 4.9, 1.6 Gold against 3.5). About 5 Actions a turn from turn 8 on.
+- It then buys two Provinces in one turn in a third of its games; the Expert in 1 of 100. Provinces 4.2 against 3.4.
+- **Its list alone isn't enough:** following it by habit it gets 47.1% [42.5, 51.7]. What wins is the list AND choosing every buy and Action by playing the game out.
+
+**Likely reason (reasoned):** the Expert's network only chooses between buys on top of Hard's money plan, and learned from games in which nobody played an engine well. It also plays its Actions in Hard's fixed order.
+
+**How far this goes for people:** the rival calculates better than a person and prepared every kingdom with about 90,000 practice games, a third of them against the quick Expert. So 67% is no forecast for a good person; it shows the way to
+beat the Expert is there, and that it is the way good people play. All earlier hole searches missed it, because their plans couldn't play like this.
 
 ## THE ENGINE RIVAL (step A of the proposal below; the lead's GO of 2027-01-02, at most 4 job-hours). Written and committed before its first counted game
 **The question:** does a rival that builds and plays engines like a good person beat the Expert?
