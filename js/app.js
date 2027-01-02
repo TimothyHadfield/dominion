@@ -463,7 +463,7 @@
     const ed = opt.edition || rulesEd();
     const level = opt.level || s.level, opps = opt.opps || s.opps;
     const cached = store.plans[planKey(k, ed)];
-    const best = opt.plan || (cached ? cached[0].strat : DomSim.quickPlan(k));
+    const best = DomSim.forTable(opt.plan || (cached ? cached[0].strat : DomSim.quickPlan(k)), opps + 1);
     const mk = () => (level === 'easy' ? DomSim.bigMoney() : level === 'medium' ? DomSim.mediumFor(k) : DomSim.hardFor(best));
     const lvl = level[0].toUpperCase() + level.slice(1);
     const players = [{ name: 'You' }];

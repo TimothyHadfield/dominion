@@ -55,15 +55,17 @@
   }
   // Workshop's recipe (2027-01-02) came from a search against its own counter-plans (docs/gardens-hole.md): the older one, still
   // used for the other two gainers, lost about 80% to a plain 'Gardens first, then Workshops' rush.
-  function gardens(g) {
-    if (g === 'Workshop') return {
+  // That recipe is for 2 players. With 3 or 4, several computers racing each other handed the game to whoever played money (Big Money won
+  // 88% among two of them, 7% among two with the older recipe), so `many` keeps the older one there.
+  function gardens(g, many) {
+    if (g === 'Workshop' && !many) return {
       id: 'gardens:' + g, label: g + ' / Gardens rush', ppr: true,
       buy: [{ card: 'Province' }, { card: 'Duchy', pileLE: ['Estate', 7] }, { card: 'Gardens', pileLE: [g, 6] }, { card: g, upTo: 2 },
         { card: 'Duchy' }, { card: 'Estate', pileLE: [g, 3] }, { card: 'Silver', upTo: 7 }, { card: 'Gardens' },
         { card: 'Estate', pileLE: ['Gardens', 4] }, { card: 'Copper' }],
     };
     return {
-      id: 'gardens:' + g, label: g + ' / Gardens rush', ppr: true,
+      id: 'gardens:' + g + (g === 'Workshop' ? ':many' : ''), label: g + ' / Gardens rush', ppr: true,
       // gainers first, then Gardens (Gardens-first measured 1% vs Big Money, this order 90%; 600 games, 2026-10-19)
       buy: [{ card: 'Province' }, { card: g, upTo: 8 }, { card: 'Gardens' }, { card: 'Duchy', pileLE: ['Gardens', 0] }, { card: g, upTo: 10 },
         { card: 'Estate', pileLE: ['Gardens', 2] }, { card: 'Silver', upTo: 1 }, { card: 'Copper' }],
@@ -80,7 +82,7 @@
   }
 
   // Hard's candidate plans (all with the tuned endgame).
-  function candidates(kingdom, v) {
+  function candidates(kingdom, v, many) {
     const out = [Object.assign(bigMoney(), { id: 'bm+t', ppr: true, buy: END_T.concat([{ card: 'Gold' }, { card: 'Duchy', prov: 6 }, { card: 'Silver' }]) })];
     for (const x of kingdom) {
       if (pureVictory(x)) continue;
@@ -97,7 +99,7 @@
       for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) out.push(twoCards(top[i], top[j]));
     }
     if (kingdom.indexOf('Gardens') >= 0) {
-      for (const g of ['Workshop', 'Woodcutter', 'Ironworks']) if (kingdom.indexOf(g) >= 0) out.push(gardens(g));
+      for (const g of ['Workshop', 'Woodcutter', 'Ironworks']) if (kingdom.indexOf(g) >= 0) out.push(gardens(g, many));
     }
     const villages = kingdom.filter(x => ['Village', 'Festival', 'Mining Village', 'Shanty Town'].indexOf(x) >= 0);
     const draws = kingdom.filter(x => ['Smithy', 'Council Room', 'Library', 'Witch', 'Moat', 'Torturer', 'Courtyard', 'Masquerade', 'Diplomat', 'Patrol'].indexOf(x) >= 0);
@@ -145,7 +147,7 @@
     const n1 = opts.n1 || 60, n2 = opts.n2 || 120, top = opts.top || 4;
     const seed = hashKingdom(kingdom);
     const bm = bigMoney();
-    const cands = candidates(kingdom, v);
+    const cands = candidates(kingdom, v, opts.many);
     const table = opts.table === undefined ? (Strength && Strength.byId) : opts.table;
     const scored = [];
     let done = 0;
@@ -184,6 +186,8 @@
       // the tuned plan takes plan 1's place (its % stays plan 1's, measured before tuning)
       if (ev.label !== short[0].strat.label) short[0] = { strat: ev, vsBM: short[0].vsBM, rr: short[0].rr, tuned: true };
     }
+    // the best plan also carries the one for 3 or 4 players (forTable), searched with the older Gardens recipe
+    if (!opts.many && twoRecipes(kingdom)) short[0].strat = Object.assign({}, short[0].strat, { many: findBest(kingdom, Object.assign({}, opts, { many: true, onProgress: null })).ranked[0].strat });
     return { ranked: short, all: scored };
   }
 
@@ -281,9 +285,14 @@
 
   // Instant stand-in for Hard while the simulation runs: the best tuned single card by the table.
   function quickPlan(kingdom) {
+    const best = quickFor(kingdom);
+    return twoRecipes(kingdom) ? Object.assign({}, best, { many: quickFor(kingdom, true) }) : best;
+  }
+  function quickFor(kingdom, many) {
     const tab = Strength && Strength.byId;
-    let best = candidates(kingdom)[0], bw = 0.5;
-    for (const c of candidates(kingdom)) {
+    const cands = candidates(kingdom, undefined, many);
+    let best = cands[0], bw = 0.5;
+    for (const c of cands) {
       const w = tab ? tab[c.id.replace(/\+t$/, '')] : null;
       if (w != null && w > bw) { bw = w; best = c; }
     }
@@ -319,7 +328,18 @@
   const PLAN_V = 4;
   // No look-ahead with the Workshop / Gardens rush: it imagines rivals who play Big Money, and in a Gardens race that lost 8 points
   // against the same plan without it and won nothing against the others (480 games each, 2027-01-02, docs/gardens-hole.md).
-  function hardFor(plan) { return Object.assign({}, plan, HARD, plan.id === 'gardens:Workshop' ? { look: false } : null); }
+  function hardFor(plan, seats) {
+    plan = forTable(plan, seats);
+    return Object.assign({}, plan, HARD, plan.id === 'gardens:Workshop' ? { look: false } : null);
+  }
+  // Kingdoms where the plan depends on the number of players, and the plan for a table with `seats` players (2 if not given).
+  function twoRecipes(kingdom) { return kingdom.indexOf('Gardens') >= 0 && kingdom.indexOf('Workshop') >= 0; }
+  function forTable(plan, seats) {
+    if (!plan || !plan.many) return plan;
+    if (seats > 2 && Array.isArray(plan.many.buy)) return plan.many;
+    const p = Object.assign({}, plan); delete p.many;
+    return p;
+  }
 
   // What a plan buys on its first two turns, for the two possible opening splits ($4/$3 and $5/$2).
   function opening(strat, kingdom) {
@@ -336,5 +356,5 @@
     return out;
   }
 
-  return { opening, hardFor, HARD, PLAN_V, SEARCH_V, evolve, mutate, bigMoney, withCard, twoCards, villageDraw, gardens, candidates, playGame, versus, findBest, quickPlan, mediumFor, hashKingdom };
+  return { opening, hardFor, forTable, HARD, PLAN_V, SEARCH_V, evolve, mutate, bigMoney, withCard, twoCards, villageDraw, gardens, candidates, playGame, versus, findBest, quickPlan, mediumFor, hashKingdom };
 });

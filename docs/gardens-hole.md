@@ -65,6 +65,23 @@ NEW seeds: bar 1 5201, bar 9 5203, strongest counter 5204, bar 2 5301, bar 3 540
 So going back to the old behaviour there would reopen the hole (the condition for it isn't met). By the rule of bar 10 this is **the lead's decision**.
 For that decision: `js/app.js` gives every computer at a table the same level, so one Hard among Mediums never happens on the site; a person sits among 2 or 3 Hards.
 **The lead's decision, 2027-01-02: keep the new recipe with 3 and 4 players too.** Known cost, accepted: one Hard among Mediums wins 16.7 points less at 3 players and 14.2 less at 4.
+**BAR 11 FAILED, all six lines** (run 53288256620, read once; `node tools/gardens/people.js <folder>`). Win share of one money player among Hards, in %:
+| | 3 players: among new / old (even 33.3) | 4 players: among new / old (even 25) |
+|---|---|---|
+| Big Money | **87.6** [84.0, 91.2] / 7.5 | **61.6** [56.3, 67.0] / 2.7 |
+| Medium's plan | **94.6** [92.0, 97.1] / 18.0 | **84.9** [81.3, 88.4] / 4.8 |
+| best plan that isn't a Gardens rush | **95.8** [93.6, 98.0] / 15.7 | **89.7** [86.3, 93.1] / 5.8 |
+| "1 Workshop, then Gardens" (no bar) | 7.2 / 71.6 | 16.7 / 53.6 |
+
+Several computers with the new recipe race each other for the same cards, and whoever plays money wins. The decision to keep it with 3 and 4 players depended on this bar, so it lapses.
+**Built instead (version 3): with 3 and 4 players Hard is exactly today's Hard, with 2 players it is version 2.** `findBest` and `quickPlan` in `js/sim.js` attach the older search's plan
+as `many`; `hardFor(plan, seats)` and `forTable(plan, seats)` pick one; `js/app.js` `startGame` and `js/online-game.js` `setup` pass the number of players. Proof instead of new games:
+`tests/gardens.test.js` replays whole 3 and 4 player games move for move against the old code, and checks the 2-player recipe (12 whole games when built, 6 since, to keep the test near a minute; a planted fault makes it fail). The 2-player Hard was also compared with version 2's
+directly: identical in 36 kingdoms, so the counted bars of run 53288244543 hold for it. All suites pass; a 4-seat game starts in WebKit at iPhone size without errors.
+**READY FOR THE AUDITOR (2 players fixed, 3 and 4 players unchanged).**
+**So the hole stays open with 3 and 4 players** ("1 Workshop, then Gardens" 72% and 54%), as on the site today. Closing it needs its own recipe, searched with several copies of it at
+the table against both racers and money players. Not started: for the lead to decide.
+
 **Do all computers at a table share one level? (read in the code 2027-01-02)** Yes at the start of every game: one `level` is used for every computer seat, in local games by
 `startGame()` in `js/app.js` (`mk`, lines 464 to 471; the Daily and the guided game go through it too), in online rooms by `setup()` in `js/online-game.js` (`comp`).
 Saved games and rooms keep the computers made then (`state.setup.players[].bot`), so they don't change level, and old saved games keep the old recipe.

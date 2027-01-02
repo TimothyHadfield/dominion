@@ -52,5 +52,19 @@ t('Hard plays the Gardens rush without the look-ahead, and every other plan with
   const k = T.kingdom('both', 7900, 0); assert.strictEqual(S.hardFor(S.gardens('Workshop')).look, false); assert.strictEqual(T.seat('new', k).bot.look, false);
   for (const p of [S.bigMoney(), S.gardens('Ironworks')].concat(S.candidates(k, 2).filter(c => c.id !== 'gardens:Workshop'))) assert.deepStrictEqual(S.hardFor(p), O.S.hardFor(p));
 });
+t('3 and 4 players: Hard plays every game exactly as before, online too; 2 players get the new recipe', () => {
+  const OG = require('../js/online-game.js').game, rng = () => 0.37; let games = 0, rush = 0; const ks = [0, 1].map(i => T.kingdom('both', 7910, i)).concat([T.kingdom('elsewhere', 7911, 0)]);
+  for (const k of ks) {
+    const both = k.includes('Gardens') && k.includes('Workshop'), plan = S.findBest(k).ranked[0].strat, was = O.S.findBest(k).ranked[0].strat, quick = S.quickPlan(k), wasQ = O.S.quickPlan(k), bare = b => [b.label, b.buy, b.ppr, b.smart, b.look];
+    for (const np of [3, 4]) {
+      assert.deepStrictEqual(bare(S.hardFor(plan, np)), bare(O.S.hardFor(was))); assert.deepStrictEqual(bare(S.hardFor(quick, np)), bare(O.S.hardFor(wasQ)));
+      const now = Array(np).fill(S.hardFor(plan, np)), old = Array(np).fill(O.S.hardFor(was)); games++; assert.strictEqual(replay(E, B, k, 2, now, 900 + games), replay(O.E, O.B, k, 2, old, 900 + games));
+      const room = OG.setup(np, { kingdom: k, level: 'hard', plan }, rng, [{ kind: 'human', name: 'A' }]).setup; assert.deepStrictEqual(bare(room.players[1].bot), bare(was)); assert.deepStrictEqual(bare(room.advisor), bare(was));
+    }
+    const two = S.hardFor(plan, 2); assert.ok(!('many' in two)); assert.deepStrictEqual(two, S.hardFor(plan)); assert.ok(!('many' in OG.setup(2, { kingdom: k, level: 'hard', plan }, rng, [{ kind: 'human', name: 'A' }]).setup.players[1].bot));
+    if (both) { rush++; assert.deepStrictEqual(two.buy, S.gardens('Workshop').buy); assert.notDeepStrictEqual(two.buy, was.buy); } else assert.ok(!plan.many);
+  }
+  return games + ' whole games, ' + rush + ' kingdoms with both cards';
+});
 t('Hard\'s plans found by the old search are not reused (the app keys them on PLAN_V)', () => { assert.notStrictEqual(S.PLAN_V, O.S.PLAN_V); });
 console.log(passed + ' passed');

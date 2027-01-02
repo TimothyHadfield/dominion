@@ -36,7 +36,7 @@
     setup(nSeats, options, rng, seats) {
       const o = options || {};
       const kingdom = cleanKingdom(o.kingdom);
-      const best = isPlan(o.plan) ? o.plan : Sim.quickPlan(kingdom);
+      const best = Sim.forTable(isPlan(o.plan) && (!o.plan.many || isPlan(o.plan.many)) ? o.plan : Sim.quickPlan(kingdom), nSeats);
       const level = o.level === 'easy' || o.level === 'medium' ? o.level : 'hard';
       const comp = () => (level === 'easy' ? Sim.bigMoney() : level === 'medium' ? Sim.mediumFor(kingdom) : best);
       // names: computers like the local game ("Hard", or "Hard 1", "Hard 2"), blank humans "Player N",

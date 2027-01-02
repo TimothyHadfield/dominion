@@ -27,6 +27,7 @@ for (const x of all) {
     const kw = ['Gardens', 'Workshop'].concat(all.filter(y => y !== 'Gardens' && y !== 'Workshop').slice(0, 8));
     const w = S.versus(kw, S.gardens('Workshop'), bm, N, 4242, { edition: 2 });
     byId['gardens:Workshop'] = round(w);
+    byId['gardens:Workshop:many'] = round(S.versus(kw, S.gardens('Workshop', true), bm, N, 4242, { edition: 2 })); // the recipe for 3 and 4 players
     const kw1 = ['Gardens', 'Woodcutter'].concat(all.filter(y => y !== 'Gardens' && y !== 'Woodcutter').slice(0, 8));
     byId['gardens:Woodcutter'] = round(S.versus(kw1, S.gardens('Woodcutter'), bm, N, 4243, { edition: 1 }));
     byCard[x] = { id: 'gardens:Workshop', label: 'Workshop / Gardens rush', win: round(w) };
