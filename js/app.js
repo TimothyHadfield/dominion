@@ -574,7 +574,7 @@
   }
   function canUndo() {
     const g = store.game;
-    return undoShown() && !!(g.undo && g.undo.length && !g.finished) && !expertWaits();
+    return undoShown() && !!(g.undo && g.undo.length && !g.finished);
   }
   function undo() {
     if (!canUndo()) return;

@@ -10,7 +10,7 @@ const FAULTS = [
   ['time out of sight counts', 'if (document.hidden) return;', ''],
   ['a redraw swallows the tap', 'press.due = press.down; if (!press.down && ui.tab', 'if (ui.tab'],
   ['taps count while it thinks', 'if (expertWaits()) return; // a tap', '// a tap'],
-  ['its moves can be undone while it thinks', '&& !expertWaits();', ';'],
+  ['its moves can be undone while it thinks', 'if (expertWaits()) { store.game.undo = [];', 'if (expertWaits()) { store.game.undo.push(before);'],
   ['on offer where it can\'t play', '(l === \'expert\' && !fits ? \' disabled\' : \'\')', '\'\''],
   ['a failed start begins the game', 'ui.starting = false; toast(\'Expert could not load.', 'ui.starting = false; startGame({ level: \'expert\' }); toast(\'Expert could not load.'],
 ];
