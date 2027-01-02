@@ -40,6 +40,19 @@ Plan search against the version without it: 0 holes in 4 kingdoms (43.5, 50.5, 4
 **VERSION 2 = the same recipe, played without the look-ahead** (`hardFor` in `js/sim.js`). Its bars: `gardens-run/bars2`, the same bars, sizes and limits as above with
 NEW seeds: bar 1 5201, bar 9 5203, strongest counter 5204, bar 2 5301, bar 3 5401, bar 4 5501, bar 7 5601 and 5602, bar 8 5701 and 5702. Started once. They are about 2 players.
 
+**THE SECOND COUNTED RUN (53288244543, version 2), read once: every bar passed.**
+| Bar | Result |
+|---|---|
+| 1 found5, found6 | 2.4% [1.8, 3.1], 2.5% [1.8, 3.3] |
+| 2 plan search | no hole in 12 kingdoms: 23.0 to 50.7, mean 44.1% |
+| 3 new vs old | 97.8% [97.0, 98.7] |
+| 4 elsewhere, 8 Ironworks and Woodcutter | the same plan in all 200, 40 and 40 |
+| 5 time per decision | 0.006 ms against 2.255; plan search 577 ms against 561 |
+| 6 Easy and Medium unchanged | `tests/gardens.test.js`, run on version 2 |
+| 7 money | Medium 86.2 (old 71.8, +14.4 ± 3.3), Big Money 95.3 (old 87.2, +8.1 ± 1.9) |
+| 9 "1 Workshop, then Gardens" | 17.4% [15.5, 19.2] |
+| no bar: strongest known counter (`field.json` M12stress4) | 57.3% [55.2, 59.5]: an 18-rule plan found by searching against this very recipe still wins a little more than half |
+
 **BAR 10 (3 and 4 players) FAILED for version 1** (run 53287174115, read once, 200 kingdoms):
 | | 3 players | 4 players |
 |---|---|---|
