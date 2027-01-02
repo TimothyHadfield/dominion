@@ -338,9 +338,10 @@
   const PLAN_V = 4;
   // No look-ahead with the Workshop / Gardens rush: it imagines rivals who play Big Money, and in a Gardens race that lost 8 points
   // against the same plan without it and won nothing against the others (480 games each, 2027-01-02, docs/gardens-hole.md).
+  // The same for the 3- and 4-player recipes: no better with it, and 1.3 to 1.5 times as slow (docs/gardens-34.md).
   function hardFor(plan, seats) {
     plan = forTable(plan, seats);
-    return Object.assign({}, plan, HARD, plan.id === 'gardens:Workshop' ? { look: false } : null);
+    return Object.assign({}, plan, HARD, /^gardens:Workshop(:[34])?$/.test(plan.id) ? { look: false } : null);
   }
   // Kingdoms where the plan depends on the number of players, and the plan for a table with `seats` players (2 if not given).
   function twoRecipes(kingdom) { return kingdom.indexOf('Gardens') >= 0 && kingdom.indexOf('Workshop') >= 0; }

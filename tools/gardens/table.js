@@ -34,6 +34,8 @@ function seat(spec, k, ed, np) { // np: players at the table (2 if not given); t
   if (SIDE[spec]) return { bot: SIDE[spec].S.hardFor(ranked(spec, k, ed)[0], np), B: SIDE[spec].B };
   if (spec === 'one') return { bot: attacker('one', ONE), B: SIDE.old.B };
   if (spec === 'counter') return { bot: attacker('counter', require('./field.json').M12stress4), B: SIDE.old.B };
+  // the plan that did best against the 3- or 4-player recipe of docs/gardens-34.md (run 53297187141)
+  if (spec === 'best') { const F = require('./manyfield.json'); return { bot: attacker('best', np === 4 ? F.recipes.B3champ8 : F.counters.B0c8), B: SIDE.old.B }; }
   if (FOUND[spec]) return { bot: attacker(spec, FOUND[spec]), B: SIDE.old.B };
   if (spec === 'rush') return { bot: Object.assign(SIDE.old.S.gardens('Workshop'), { smart: true }), B: SIDE.old.B };
   if (spec === 'medium') return { bot: SIDE.old.S.mediumFor(k), B: SIDE.old.B };

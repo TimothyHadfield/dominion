@@ -50,7 +50,7 @@ jobs:
 
   verdict:
     needs: [plan, work]
-    if: needs.work.result == 'success' && (needs.plan.outputs.step == 'bars' || needs.plan.outputs.step == 'many')
+    if: needs.work.result == 'success' && (needs.plan.outputs.step == 'bars' || needs.plan.outputs.step == 'many' || needs.plan.outputs.step == 'bars34')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -59,4 +59,7 @@ jobs:
         with:
           path: all
           merge-multiple: true
-      - run: node tools/gardens/${{ needs.plan.outputs.step == 'many' && 'many.js --verdict' || 'verdict.js' }} all | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: needs.plan.outputs.step == 'bars34'
+        run: node tools/gardens/verdict34.js all | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: needs.plan.outputs.step != 'bars34'
+        run: node tools/gardens/${{ needs.plan.outputs.step == 'many' && 'many.js --verdict' || 'verdict.js' }} all | tee -a "$GITHUB_STEP_SUMMARY"

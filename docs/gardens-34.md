@@ -36,3 +36,8 @@ Development seeds, no look-ahead; numbers are a person's share divided by the ev
   decides with its old search whether to rush at all (15 of 16 kingdoms); only the recipe is swapped, in `forTable`. Bars A and B speak of Hard whole, so the other plans count too.
 - `gardens-run/many5`: version 1 with and without the endgame look-ahead against the six people, 24 kingdoms, seeds 7963 and 7964.
   **Rule, written before reading it:** for each number of players keep the look-ahead, unless the worst person's share / even share is more than 0.05 lower without it.
+  Added before reading it, after a first look at the time (3 kingdoms, 1.71 times today's with the look-ahead): also drop it where the time on development seeds 7973/7974 (20 kingdoms) is over 1.10.
+  Run 53297701185: worst person 33.8% with and 29.4% without it (3 players), 17.2% and 16.3% (4 players). Time with it 1.53 and 1.32 times today's. **So no look-ahead for either recipe.**
+- Two new tests in `tests/gardens.test.js` cover bar B and the old hole; both fail on main's `js/sim.js` ("1 Workshop, then Gardens" 73% with 3 players) and pass here.
+- `gardens-run/bars34-v1`: bars A and C for version 1, `{"step": "bars34", "version": 1}`, 3 jobs one after another. The best known counter-plans (reported, no bar) are B0c8 (3) and B3champ8 (4).
+- Seen on the way, not changed: **Hard in online rooms plays its plan without the endgame sense and the look-ahead** (`js/online-game.js` uses the bare plan). The bars measure Hard on this device.

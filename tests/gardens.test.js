@@ -50,13 +50,20 @@ t('Hard: with Gardens and Workshop it beats its old self and holds the plan that
 });
 t('Hard plays the Gardens rush without the look-ahead, and every other plan with it', () => {
   const k = T.kingdom('both', 7900, 0); assert.strictEqual(S.hardFor(S.gardens('Workshop')).look, false); assert.strictEqual(T.seat('new', k).bot.look, false);
-  for (const p of [S.bigMoney(), S.gardens('Ironworks')].concat(S.candidates(k, 2).filter(c => c.id !== 'gardens:Workshop'))) assert.deepStrictEqual(S.hardFor(p), O.S.hardFor(p));
+  for (const np of [3, 4]) assert.strictEqual(S.hardFor(S.gardens('Workshop', np)).look, false);
+  for (const p of [S.bigMoney(), S.gardens('Workshop', true), S.gardens('Ironworks')].concat(S.candidates(k, 2).filter(c => c.id !== 'gardens:Workshop'))) assert.deepStrictEqual(S.hardFor(p), O.S.hardFor(p));
 });
-t('3 and 4 players: Hard plays every game exactly as before, online too; 2 players get the new recipe', () => {
-  const OG = require('../js/online-game.js').game, rng = () => 0.37; let games = 0, rush = 0; const ks = [0, 1].map(i => T.kingdom('both', 7910, i)).concat([T.kingdom('elsewhere', 7911, 0)]);
+t('3 and 4 players: each has its own Gardens rush, online too; every other plan and kingdom plays exactly as before', () => {
+  const OG = require('../js/online-game.js').game, rng = () => 0.37; let games = 0, rush = 0, own = 0; const ks = [0, 1].map(i => T.kingdom('both', 7910, i)).concat([T.kingdom('elsewhere', 7911, 0), T.kingdom('elsewhere', 7911, 1)]);
   for (const k of ks) {
     const both = k.includes('Gardens') && k.includes('Workshop'), plan = S.findBest(k).ranked[0].strat, was = O.S.findBest(k).ranked[0].strat, quick = S.quickPlan(k), wasQ = O.S.quickPlan(k), bare = b => [b.label, b.buy, b.ppr, b.smart, b.look];
     for (const np of [3, 4]) {
+      if (/Gardens rush/.test(was.label) && both) {
+        const mine = S.gardens('Workshop', np), bot = S.hardFor(plan, np), on = OG.setup(np, { kingdom: k, level: 'hard', plan }, rng, [{ kind: 'human', name: 'A' }]).setup;
+        assert.deepStrictEqual(bot.buy, mine.buy); assert.notDeepStrictEqual(bot.buy, was.buy); assert.notDeepStrictEqual(bot.buy, S.gardens('Workshop').buy); assert.strictEqual(bot.label, was.label);
+        assert.deepStrictEqual(S.hardFor(S.forTable(plan, np)), bot); assert.deepStrictEqual(on.players[1].bot.buy, mine.buy); assert.deepStrictEqual(on.advisor.buy, mine.buy);
+        assert.deepStrictEqual(S.hardFor(quick, np).buy, /Gardens rush/.test(wasQ.label) ? mine.buy : wasQ.buy); own++; continue;
+      }
       assert.deepStrictEqual(bare(S.hardFor(plan, np)), bare(O.S.hardFor(was))); assert.deepStrictEqual(bare(S.hardFor(quick, np)), bare(O.S.hardFor(wasQ)));
       const now = Array(np).fill(S.hardFor(plan, np)), old = Array(np).fill(O.S.hardFor(was)); games++; assert.strictEqual(replay(E, B, k, 2, now, 900 + games), replay(O.E, O.B, k, 2, old, 900 + games));
       const room = OG.setup(np, { kingdom: k, level: 'hard', plan }, rng, [{ kind: 'human', name: 'A' }]).setup; assert.deepStrictEqual(bare(room.players[1].bot), bare(was)); assert.deepStrictEqual(bare(room.advisor), bare(was));
@@ -64,7 +71,20 @@ t('3 and 4 players: Hard plays every game exactly as before, online too; 2 playe
     const two = S.hardFor(plan, 2); assert.ok(!('many' in two)); assert.deepStrictEqual(two, S.hardFor(plan)); assert.ok(!('many' in OG.setup(2, { kingdom: k, level: 'hard', plan }, rng, [{ kind: 'human', name: 'A' }]).setup.players[1].bot));
     if (both) { rush++; assert.deepStrictEqual(two.buy, S.gardens('Workshop').buy); assert.notDeepStrictEqual(two.buy, was.buy); } else assert.ok(!plan.many);
   }
-  return games + ' whole games, ' + rush + ' kingdoms with both cards';
+  assert.ok(own >= 2 && games >= 4, own + ' own, ' + games + ' games');
+  return games + ' whole games as before, ' + own + ' tables with their own recipe, ' + rush + ' kingdoms with both cards';
+});
+t('3 and 4 players: "1 Workshop, then Gardens" and Big Money no longer win more than their share among Hards', () => {
+  B.ROLL.on = O.B.ROLL.on = false; const say = [];
+  for (const np of [3, 4]) for (const who of ['one', 'money']) {
+    let s = 0, n = 0;
+    for (let i = 0; i < 6; i++) {
+      const k = T.kingdom('both', 7920, i), me = T.seat(who, k), hard = T.seat('new', k, 2, np);
+      for (let j = 0; j < 6; j++) for (let at = 0; at < np; at++) { const w = T.play(k, Array.from({ length: np }, (_, q) => (q === at ? me : hard)), T.gameSeed(7920, i, j)).result.winners; n++; if (w.includes(at)) s += 1 / w.length; }
+    }
+    say.push(np + ' players ' + who + ' ' + (100 * s / n).toFixed(0) + '%'); assert.ok(s / n < 1.4 / np, say.join(', '));
+  }
+  B.ROLL.on = O.B.ROLL.on = true; return say.join(', ');
 });
 t('Hard\'s plans found by the old search are not reused (the app keys them on PLAN_V)', () => { assert.notStrictEqual(S.PLAN_V, O.S.PLAN_V); });
 console.log(passed + ' passed');
