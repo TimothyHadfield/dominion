@@ -61,7 +61,8 @@ kingdoms in **0 of 24** (best 47.5%, most 15 to 40%). Every winning plan is in `
 `round1.json` from its `nets` artifact in `tools/net/nets/`; then `{"step":"sp-test","round":1,"trainRun":"<id>"}`.
 **Changed before the data step:** in the price job only 11 of 512 games met a saved plan, because few kingdoms have Gardens and Workshop. So every 4th training kingdom has both
 (`--both 4`). Kingdoms for validation, tests and the final stay as drawn.
-**Round 1 data** is done: run 53291113760, 4.9 job-hours, all 36 parts finished their kingdoms, 559,601 training and 6,251 validation positions. **Training:** run 53299210960 (`net-run/train1`).
+**Round 1 data** is done: run 53291113760, 4.9 job-hours, all 36 parts finished their kingdoms, 559,601 training and 6,251 validation positions. **Training:** run 53299210960 (`net-run/train1`, 0.17 job-hours), read once on 6,251 held-out positions: `pickR2` 0.228, the start net on the same positions 0.197; `gain` at margin 0.02
++0.83 points a position (se 0.17), start net +0.48 (se 0.12). The net is `tools/net/nets/round1.json`. **Tests and hole search:** `net-run/test1`, `{"step":"sp-test","round":1,"trainRun":"53299210960"}`.
 **Stop** if a round's lower bound against the previous net is 50% or less; if after round 2 any plan still beats the net above 55% with a lower bound above 50%; or at 40 job-hours in all.
 "Beats the net" = above 55% on the replay with its lower bound above 50%.
 
