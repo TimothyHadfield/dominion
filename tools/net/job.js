@@ -57,10 +57,14 @@ function hybrid(c, four, out) {
     for (let j = 0; j < h.jobs; j++) out.push({ name: 'final-' + j, run: four(q => { const a = (j * CORES + q) * h.kingdoms; return ['arena.js', '--a', HYBRID.net, '--b', 'live', '--split', 'final', '--group', 'rest', '--seed', h.seed, '--from', a, '--to', a + h.kingdoms, '--pairs', h.pairs, '--quiet', 1, '--out', 'out/hf-' + j + '-' + q + '.json']; }) });
   } else if (c.step === 'hy-replay') { // one found plan, 1,000 pairs against the hybrid and (explanation only) live Hard
     out.push({ name: 'replay', run: [].concat(...[HYBRID.net, 'live'].map((b, j) => four(q => ['replay.js', '--target', b, '--seed', 1861, '--from', q * 250, '--to', (q + 1) * 250, '--out', 'out/rp-' + j + '-' + q + '.json']))) });
+  } else if (c.step === 'hy-engine') { // THE ENGINE RIVAL, counted: every kingdom of engine-kingdoms.json once
+    const n = ENGINE.kingdoms * 2 / ENGINE.jobs / CORES, H = ENGINE.kingdoms * 2 / n / 2; // kingdoms a process; processes a group
+    for (let j = 0; j < ENGINE.jobs; j++) out.push({ name: 'engine-' + j, run: four(q => { const a = j * CORES + q, g = a % 2 ? 'no' : 'trim', b = (a >> 1) * n; if (b >= H * n) throw new Error('too many'); return ['builder-try.js', '--split', 'final', '--seed', ENGINE.seed, '--group', g, '--from', b, '--to', b + n, '--pairs', ENGINE.pairs, '--think', ENGINE.think, '--habit', 40, '--out', 'out/en-' + a + '.json']; }) });
   } else if (c.step === 'hy-engdev') { // the engine rival while it is being built: training kingdoms, not counted
     out.push({ name: 'engdev', run: four(q => ['builder-try.js', '--split', 'train', '--seed', c.seed || 1, '--group', q % 2 ? 'no' : 'trim', '--from', (q >> 1) * 4, '--to', (q >> 1) * 4 + 4, '--pairs', 6, '--think', 240, '--free', 0, '--habit', 40, '--out', 'out/ed-' + q + '.json']) });
   } else throw new Error('unknown step ' + c.step);
 }
+const ENGINE = { jobs: 6, kingdoms: 36, pairs: 8, think: 240, seed: 1871, six: 0.284 }; // kingdoms per group (with / without Chapel or Sentry)
 const T = 'tools/net/';
 function need(c, k) { if (c[k] == null || c[k] === '') throw new Error('net-run.json: this step needs "' + k + '"'); return c[k]; }
 function parts(c, size) {
@@ -99,7 +103,7 @@ function info(c, size) {
   return { step: c.step, from: String(/train$/.test(c.step) ? c.dataRun : c.trainRun || ''), want: /train$/.test(c.step) ? 'data-*' : 'nets',
     merge: c.step === 'final' ? Z.final.jobs * CORES * Z.final.kingdoms : c.step === 'dev' ? CORES * Z.dev.kingdoms : c.step === 'bench' ? CORES * Z.bench.kingdoms : 0 };
 }
-module.exports = { parts, info, SIZE, SELF, HYBRID, CORES };
+module.exports = { parts, info, SIZE, SELF, HYBRID, ENGINE, CORES };
 
 if (require.main === module) {
   const c = JSON.parse(fs.readFileSync('.github/net-run.json', 'utf8')), size = c.tiny ? require('./tiny.js') : SIZE; // tiny = the rehearsal: the same steps, minutes instead of hours

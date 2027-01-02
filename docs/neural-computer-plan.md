@@ -86,6 +86,29 @@ So the net's gain is not only about beating Hard. Limits: these are fixed simple
 **If 1 fails:** one training round, about 6 job-hours, without those kingdoms and with the standard strategies as half of the rivals; then 1 again on a new seed.
 **Stop and report after step 1: the auditor reads it.** At most 7 jobs at once over all Dominion lines. Verdict: `node tools/net/hybrid-verdict.js six <folder>`.
 
+## THE ENGINE RIVAL (step A of the proposal below; the lead's GO of 2027-01-02, at most 4 job-hours). Written and committed before its first counted game
+**The question:** does a rival that builds and plays engines like a good person beat the Expert?
+
+**The rival** (`tools/net/builder.js`, frozen with this commit; `tests/builder.test.js`): for each kingdom it searches its own buying list with Villages kept in step with the cards that need them, and only lists that play at
+least 2.5 Actions a turn from turn 8 on. In the game it picks every buy, and every Action with a real choice, by playing the rest of the game out up to 240 times. Fair: it sees only what a person sees.
+**In two ways it has it easier than a person:** it prepares each kingdom with about 90,000 quick practice games, a third of them against the Expert (without its endgame look-ahead), and it calculates better.
+
+**Tried out on training kingdoms only, not counted** (0.60 job-hours): version 1 got 33% against Hard (runs 53319856572), so its search and its playing-out were made steadier; version 2 73% against Hard and 66% against the
+Expert, 192 games each (run 53323178474). Nothing was changed after that.
+
+**The counted games:** `{"step":"hy-engine"}`, seed 1871, 6 jobs, 72 kingdoms from the held-out split (`tools/net/engine-kingdoms.json`), never trained on. Each has Village, a card that draws (Smithy, Council Room, Laboratory or
+Witch) and an extra buy (Market, Festival or Council Room), never Gardens + Workshop; 36 with Chapel or Sentry, 36 without. 8 pairs each = 1,152 games against live Hard and 1,152 against the Expert, same shuffles for both.
+Intervals are 95%, by kingdom. Read once: `node tools/net/builder-read.js <folder>`.
+
+| Read | Bar | Then |
+|---|---|---|
+| 1. Is it a real engine player? Against live Hard | the whole interval above 50%, or at least above 28.4% (the six standard strategies' average) | not reached: the test says nothing, stop |
+| 2. Against the Expert | the whole interval above 50% = clearly above | report the kind of kingdom and what the rival does that the Expert doesn't. No training; the auditor looks first |
+| | 50% or below | log it; this line is finished |
+| | above 50%, but the interval reaches 50% | said exactly so, stop; the lead decides |
+
+For explanation only, never for the verdict: the split by kind of kingdom, what both sides buy, and the rival following its list by habit, without playing anything out.
+
 ## PROPOSAL: THE REMAINING 24 JOB-HOURS (2027-01-02). NOT STARTED, waits for the lead
 **Goal:** harder for people to beat. More points against Hard don't count.
 

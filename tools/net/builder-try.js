@@ -24,7 +24,7 @@ for (let i = o.from; i < o.to; i++) {
   const k = ks[i], ex = hy.make(k), hard = lv.make(k), rivals = [P.plain(hard), P.plain(hard), P.quick(ex)], e = X.engineFor(k, rivals, 5 + i, { starts: K.hardPlans(k).map(s => s.buy) }), row = { i, group: o.group, k, list: e.list, fast: e.w, fastActs: e.acts, sec: [lap()] };
   if (o.free) { const f = X.engineFor(k, rivals, 5 + i, { min: 0, starts: K.hardPlans(k).map(s => s.buy) }); row.free = { w: f.w, acts: f.acts, list: f.list }; row.sec.push(lap()); }
   const seed = (Math.imul(o.seed + 5, 2654435761) ^ Math.imul(i + 1 + (o.group === 'trim' ? 0 : 5000), 1597334677)) >>> 0;
-  if (o.habit) { row.habit = match(k, X.bot(e.list, P.plain(hard), 0), hard, o.habit, seed); row.sec.push(lap()); }
+  if (o.habit) { row.habit = match(k, X.bot(e.list, P.plain(hard), 0), o.split === 'train' ? hard : ex, o.habit, seed); row.sec.push(lap()); }
   row.hard = match(k, X.bot(e.list, P.plain(hard), o.think), hard, o.pairs, seed); row.sec.push(lap());
   row.expert = match(k, X.bot(e.list, P.plain(hard), o.think), ex, o.pairs, seed); row.sec.push(lap());
   rows.push(row); if (o.out) require('fs').writeFileSync(o.out, JSON.stringify(rows));
