@@ -48,5 +48,9 @@ t('Hard: with Gardens and Workshop it beats its old self and holds the plan that
   assert.ok(vsOld / n > 0.6, say); assert.ok(found / n < 0.56, say);
   return say;
 });
+t('Hard plays the Gardens rush without the look-ahead, and every other plan with it', () => {
+  const k = T.kingdom('both', 7900, 0); assert.strictEqual(S.hardFor(S.gardens('Workshop')).look, false); assert.strictEqual(T.seat('new', k).bot.look, false);
+  for (const p of [S.bigMoney(), S.gardens('Ironworks')].concat(S.candidates(k, 2).filter(c => c.id !== 'gardens:Workshop'))) assert.deepStrictEqual(S.hardFor(p), O.S.hardFor(p));
+});
 t('Hard\'s plans found by the old search are not reused (the app keys them on PLAN_V)', () => { assert.notStrictEqual(S.PLAN_V, O.S.PLAN_V); });
 console.log(passed + ' passed');

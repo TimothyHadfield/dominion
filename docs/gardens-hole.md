@@ -34,7 +34,24 @@ all older suites pass (26 + 4 + 12 + 17 + 32 + 6 + 14 + 7).
 always imagines its rival playing Big Money (`RIVAL`), which is wrong in a Gardens race; it is also what costs the time. Under test on development seeds
 (`gardens-run/look`): the recipe with and without the look-ahead. A second version gets NEW seeds for every bar.
 
-**Playing:** run 53287174115, `gardens-run/many` (bar 10, 3 and 4 players, for the version as it was in that commit).
+**The cause, measured** (run 53287346503, development seeds 7811 and 7821, 24 kingdoms, 480 games a line; share of the recipe with / without the look-ahead): against itself without
+it 42.0 [39.3, 44.6] / 50; "1 Workshop, then Gardens" 75.8 / 85.1; strongest known counter 34.9 / 40.3; best other plan 83.9 / 82.0; Medium 85.9 / 86.1; Big Money 96.4 / 95.8.
+Plan search against the version without it: 0 holes in 4 kingdoms (43.5, 50.5, 43.0, 14.2).
+**VERSION 2 = the same recipe, played without the look-ahead** (`hardFor` in `js/sim.js`). Its bars: `gardens-run/bars2`, the same bars, sizes and limits as above with
+NEW seeds: bar 1 5201, bar 9 5203, strongest counter 5204, bar 2 5301, bar 3 5401, bar 4 5501, bar 7 5601 and 5602, bar 8 5701 and 5702. Started once. They are about 2 players.
+
+**BAR 10 (3 and 4 players) FAILED for version 1** (run 53287174115, read once, 200 kingdoms):
+| | 3 players | 4 players |
+|---|---|---|
+| one Hard among Mediums: new / old | 76.4 / 93.1, -16.7 [-19.7, -13.6] | 63.7 / 77.9, -14.2 [-17.4, -11.0] |
+| found5 among old Hards / new Hards | 30.3 / 4.7 | 7.4 / 8.1 |
+| found6 among old / new | **45.0** [41.4, 48.5] / 4.6 | 17.6 / 8.4 |
+| "1 Workshop, then Gardens" among old / new | **73.9** [70.7, 77.2] / 11.3 | **52.0** [48.8, 55.3] / 18.6 |
+| even share | 33.3 | 25.0 |
+
+So going back to the old behaviour there would reopen the hole (the condition for it isn't met). By the rule of bar 10 this is **the lead's decision**.
+For that decision: `js/app.js` gives every computer at a table the same level, so one Hard among Mediums never happens on the site; a person sits among 2 or 3 Hards.
+Being measured on development seeds (`gardens-run/people`): money players among old and among new Hards.
 Nothing goes to main before the auditor has looked.
 
 **Step 1 is complete** (run 53279264813): without Workshop there is no hole. found6 on `helper`, found5 and found6 on `nohelper`: 0 of 800 games each; plan searches

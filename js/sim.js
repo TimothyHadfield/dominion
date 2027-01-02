@@ -317,7 +317,9 @@
   // The app keys its plan cache on PLAN_V, so old cached plans are searched again: raise it whenever a search can
   // give another plan (the method or a recipe). 4 = the new Gardens rush (2027-01-02); 3 was the v3 experiment.
   const PLAN_V = 4;
-  function hardFor(plan) { return Object.assign({}, plan, HARD); }
+  // No look-ahead with the Workshop / Gardens rush: it imagines rivals who play Big Money, and in a Gardens race that lost 8 points
+  // against the same plan without it and won nothing against the others (480 games each, 2027-01-02, docs/gardens-hole.md).
+  function hardFor(plan) { return Object.assign({}, plan, HARD, plan.id === 'gardens:Workshop' ? { look: false } : null); }
 
   // What a plan buys on its first two turns, for the two possible opening splits ($4/$3 and $5/$2).
   function opening(strat, kingdom) {

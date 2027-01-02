@@ -6,14 +6,14 @@ const fs = require('fs'), path = require('path'), { spawn } = require('child_pro
 const LANES = 4;
 // [name, a, b, group, seed, kingdoms, commands]; 10 pairs each
 const MATCHES = [
-  ['found5', 'found5', 'new', 'both', 4201, 80, 8], ['found6', 'found6', 'new', 'both', 4201, 80, 8],
-  ['one', 'one', 'new', 'both', 4203, 80, 8], ['counter', 'counter', 'new', 'both', 4204, 80, 8],
-  ['newold', 'new', 'old', 'both', 4401, 80, 8], ['elsewhere', 'new', 'old', 'elsewhere', 4501, 200, 20],
-  ['new-medium', 'new', 'medium', 'both', 4601, 80, 8], ['old-medium', 'old', 'medium', 'both', 4601, 80, 8],
-  ['new-money', 'new', 'money', 'both', 4602, 80, 8], ['old-money', 'old', 'money', 'both', 4602, 80, 8],
-  ['ironworks', 'new', 'old', 'ironworks', 4701, 40, 4], ['woodcutter', 'new', 'old', 'woodcutter', 4702, 40, 4],
+  ['found5', 'found5', 'new', 'both', 5201, 80, 8], ['found6', 'found6', 'new', 'both', 5201, 80, 8],
+  ['one', 'one', 'new', 'both', 5203, 80, 8], ['counter', 'counter', 'new', 'both', 5204, 80, 8],
+  ['newold', 'new', 'old', 'both', 5401, 80, 8], ['elsewhere', 'new', 'old', 'elsewhere', 5501, 200, 20],
+  ['new-medium', 'new', 'medium', 'both', 5601, 80, 8], ['old-medium', 'old', 'medium', 'both', 5601, 80, 8],
+  ['new-money', 'new', 'money', 'both', 5602, 80, 8], ['old-money', 'old', 'money', 'both', 5602, 80, 8],
+  ['ironworks', 'new', 'old', 'ironworks', 5701, 40, 4], ['woodcutter', 'new', 'old', 'woodcutter', 5702, 40, 4],
 ];
-const SEARCH = { group: 'both', seed: 4301, kingdoms: 12 };
+const SEARCH = { group: 'both', seed: 5301, kingdoms: 12 };
 // bar 10, 3 and 4 players (the number of players is added to the seed); 3 shuffles, each once from every seat
 const MANY = { medium: 200, attack: 80, seedMedium: 4800, seedAttack: 4810 };
 function many() {
