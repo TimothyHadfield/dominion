@@ -66,7 +66,7 @@ t('3 and 4 players: each has its own Gardens rush, online too; every other plan 
       }
       assert.deepStrictEqual(bare(S.hardFor(plan, np)), bare(O.S.hardFor(was))); assert.deepStrictEqual(bare(S.hardFor(quick, np)), bare(O.S.hardFor(wasQ)));
       const now = Array(np).fill(S.hardFor(plan, np)), old = Array(np).fill(O.S.hardFor(was)); games++; assert.strictEqual(replay(E, B, k, 2, now, 900 + games), replay(O.E, O.B, k, 2, old, 900 + games));
-      const room = OG.setup(np, { kingdom: k, level: 'hard', plan }, rng, [{ kind: 'human', name: 'A' }]).setup; assert.deepStrictEqual(bare(room.players[1].bot), bare(was)); assert.deepStrictEqual(bare(room.advisor), bare(was));
+      const room = OG.setup(np, { kingdom: k, level: 'hard', plan }, rng, [{ kind: 'human', name: 'A' }]).setup; assert.deepStrictEqual(bare(room.players[1].bot), bare(O.S.hardFor(was))); assert.deepStrictEqual(bare(room.advisor), bare(was));
     }
     const two = S.hardFor(plan, 2); assert.ok(!('many' in two)); assert.deepStrictEqual(two, S.hardFor(plan)); assert.ok(!('many' in OG.setup(2, { kingdom: k, level: 'hard', plan }, rng, [{ kind: 'human', name: 'A' }]).setup.players[1].bot));
     if (both) { rush++; assert.deepStrictEqual(two.buy, S.gardens('Workshop').buy); assert.notDeepStrictEqual(two.buy, was.buy); } else assert.ok(!plan.many);

@@ -17,6 +17,16 @@
     const key = JSON.stringify(state);
     if (memo.key === key) return memo.state;
     memo = { key, state };
+    // another device hosts now, or the page was reloaded: Hard's choices so far come along, so the replay doesn't work them out again
+    if (state.look && state.setup) Bots.lookLoad(state.setup.seed, state.look);
+    return state;
+  }
+  // Hard's look-ahead choices travel in the room's saved state (only the host reads it), like `look` in a saved local game.
+  function keepLook(state) {
+    if (state.setup.players.some(p => p.bot && p.bot.look)) {
+      const look = Bots.lookSave(state.setup.seed);
+      if (Object.keys(look).length) state.look = look;
+    }
     return state;
   }
   const live = state => Engine.materialize(canon(state));
@@ -38,7 +48,7 @@
       const kingdom = cleanKingdom(o.kingdom);
       const best = Sim.forTable(isPlan(o.plan) && (!o.plan.many || isPlan(o.plan.many)) ? o.plan : Sim.quickPlan(kingdom), nSeats);
       const level = o.level === 'easy' || o.level === 'medium' ? o.level : 'hard';
-      const comp = () => (level === 'easy' ? Sim.bigMoney() : level === 'medium' ? Sim.mediumFor(kingdom) : best);
+      const comp = () => (level === 'easy' ? Sim.bigMoney() : level === 'medium' ? Sim.mediumFor(kingdom) : Sim.hardFor(best)); // the same Hard as in js/app.js startGame
       // names: computers like the local game ("Hard", or "Hard 1", "Hard 2"), blank humans "Player N",
       // and two people with the same name told apart ("Sam", "Sam 2")
       const list = [];
@@ -55,10 +65,10 @@
         used.add(name.toLowerCase());
         return { name, bot: bot ? comp() : null };
       });
-      return Engine.newGame({
+      return keepLook(Engine.newGame({
         seed: Math.floor(rng() * 4294967296) >>> 0, kingdom, edition: o.edition === 1 ? 1 : 2,
         players, advisor: best, maxRounds: 80,
-      });
+      }));
     },
     toAct(state) {
       const g = live(state);
@@ -67,7 +77,7 @@
     // action = {answer}; throws on anything illegal (engine validates)
     apply(state, seat, action) {
       if (!action || typeof action !== 'object' || !('answer' in action)) throw new Error('Bad move');
-      const next = Engine.apply(canon(state), { seat, answer: action.answer });
+      const next = keepLook(Engine.apply(canon(state), { seat, answer: action.answer }));
       memo = { key: JSON.stringify(next), state: next };
       return next;
     },

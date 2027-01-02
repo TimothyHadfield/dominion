@@ -1,7 +1,23 @@
 # A Gardens + Workshop recipe for 3 and 4 players (branch `hard-gardens-34`, 2027-01)
 
 ## WHERE IT STANDS
-Started 2027-01-02 from `hard-gardens` b0db3d1. Lower priority than the trained computer's self-play. **Nothing in `js/` is changed yet; no bar has been played.**
+**Version 1 passed every bar, read once (run 53298570787, 2027-01-02).** It is in `js/sim.js` on this branch, merged with main d1ccaea, build 38. Next: an auditor looks, then the lead merges.
+
+| Share of one person among Hards, % [95%] | 3 players: new | today's | 4 players: new | today's |
+|---|---|---|---|---|
+| found5 | 2.1 [1.0, 3.1] | 31.1 | 1.3 [0.3, 2.2] | 5.7 |
+| found6 | 2.1 [1.1, 3.1] | 45.9 | 2.4 [1.3, 3.6] | 19.6 |
+| "1 Workshop, then Gardens" | 10.7 [7.5, 13.9] | 74.8 | 20.0 [17.7, 22.4] | 51.6 |
+| Big Money | 9.2 [7.3, 11.0] | 4.9 | 0.2 [0.0, 0.5] | 2.0 |
+| Medium's plan | 19.5 [16.4, 22.6] | 12.8 | 2.8 [1.8, 3.9] | 6.6 |
+| best plan that isn't a Gardens rush | 25.8 [21.8, 29.7] | 12.6 | 1.5 [0.4, 2.6] | 5.9 |
+| strongest known counter-plan (no bar) | 31.2 [27.8, 34.7] | 73.8 | 22.3 [20.0, 24.6] | 54.2 |
+| even share | 33.3 | | 25.0 | |
+
+Time per decision 0.10 (3) and 0.05 (4) times the old Hard's. With 3 players money players do get more than against the old Hard (still under an even share): that is the price of closing the big hole.
+The counter-plans were found by our own search against earlier versions; no fresh search was run against the final version, so say "much harder to beat", not "closed". Not timed on a phone.
+
+Started 2027-01-02 from `hard-gardens` b0db3d1. Lower priority than the trained computer's self-play.
 Development search: `tools/gardens/manyduel.js`. Why this exists: `docs/gardens-hole.md`, bars 10 and 11.
 
 **Until the lead says otherwise (2027-01-02): at most 7 GitHub jobs at once over all Dominion lines, self-play first.** So this line plays 1 job at a time (`max-parallel: 1` in `gardens.yml`).
