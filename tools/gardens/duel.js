@@ -3,9 +3,11 @@
 // against a rush counts fully, its average against money plans counts half); (2) a counter-plan is searched against the
 // new champion, and joins the field. At the end everything is measured again on other development kingdoms.
 //   node tools/gardens/duel.js --seed 7301 --rounds 7 --minutes 150 --group both
+// --field 10 adds the 10 plans of field.json (every champion and counter-plan of the first runs) that do best against the start;
+// --stress 6 searches 6 more counter-plans against the last champion, each from another start, and drops its idle rules.
 'use strict';
 const T = require('./table.js'), E = require('./old/engine.js'), S = T.SIDE.old.S, B = T.SIDE.old.B;
-const o = require('./args.js')(process.argv, { seed: 7301, group: 'both', rounds: 7, tries: 140, counter: 160, kingdoms: 10, pairs: 12, check: 30, minutes: 150, start: 'z3' });
+const o = require('./args.js')(process.argv, { seed: 7301, group: 'both', rounds: 7, tries: 140, counter: 160, kingdoms: 10, pairs: 12, check: 30, minutes: 150, start: 'z3', field: 0, stress: 0, stressTries: 300 });
 if (o.seed < 7000 || o.seed > 7999) throw new Error('development seeds are 7000 to 7999');
 B.ROLL.on = false;
 const ed = T.GROUPS[o.group].ed || 2, W = o.group === 'ironworks' ? 'Ironworks' : o.group === 'woodcutter' ? 'Woodcutter' : 'Workshop';
@@ -25,6 +27,7 @@ const MONEY = {
 const RUSH = { rush: S.gardens(W).buy, found5: swapW(T.FOUND.found5), found6: swapW(T.FOUND.found6), one: ONE, z3: Z3 };
 function share(buy, of, K, pairs, seed) { let s = 0; const a = bot('a', buy); K.forEach((k, i) => { const b = of(k); for (let j = 0; j < pairs; j++) s += T.pair(k, a, b, T.gameSeed(seed, i, j), ed); }); return s / (K.length * pairs); }
 const against = b => () => bot('b', b);
+const POOL = o.field ? require('./field.json') : {};
 // worst rush match + half the money average; floor lets a hopeless change stop early
 function value(buy, K, pairs, seed, floor) {
   let low = 1, m = 0;
@@ -62,8 +65,10 @@ function climb(start, tries, f) { // f(buy, pairs, seed, floor): a change must w
   }
   return best;
 }
-let champ = o.start === 'one' ? ONE : o.start === 'found6' ? RUSH.found6 : Z3;
-const champs = { z3: Z3, one: ONE };
+let champ = o.start === 'one' ? ONE : o.start === 'found6' ? RUSH.found6 : o.start === 'z3' ? Z3 : POOL[o.start];
+if (!champ) throw new Error('unknown start ' + o.start);
+if (o.field) for (const [id, b, x] of Object.keys(POOL).filter(id => id !== o.start).map(id => [id, POOL[id], share(POOL[id], against(champ), work, 2 * o.pairs, 7550000)]).sort((a, b) => b[2] - a[2]).slice(0, o.field)) { RUSH[id] = b; console.log('field: ' + id + ' ' + pc(x)); }
+const champs = { z3: Z3, one: ONE }; if (o.field) champs[o.start] = champ;
 for (let n = 1; n <= o.rounds && !late(); n++) {
   champ = climb(champ, o.tries, (b, p, sd, fl) => value(b, work, p, sd, fl)); champs['champ' + n] = champ;
   let c = null, cw = -1;
@@ -71,6 +76,18 @@ for (let n = 1; n <= o.rounds && !late(); n++) {
   c = climb(c, o.counter, (b, p, sd) => share(b, against(champ), work, 2 * p, sd));
   RUSH['counter' + n] = c;
   console.log('round ' + n + ' [' + ((Date.now() - t0) / 60000).toFixed(0) + ' min]\n  champion ' + say(champ) + '\n  counter  ' + say(c) + '\n  counter wins ' + pc(share(c, against(champ), fresh, o.check, 7700000 + n)));
+}
+if (o.stress) {
+  // idle rules: dropping them changes no result at all on 20 kingdoms against the whole field
+  const score = b => Object.keys(MONEY).map(m => share(b, MONEY[m], fresh, 6, 7810000)).concat(Object.keys(RUSH).map(x => share(b, against(RUSH[x]), fresh, 6, 7810000))).join();
+  let was = score(champ); for (let i = champ.length - 1; i > 0; i--) { const b = champ.filter((_, j) => j !== i); if (score(b) === was) champ = b; }
+  champs.last = champ; console.log('last champion without idle rules: ' + say(champ));
+  const starts = Object.assign({}, POOL, RUSH), ids = Object.keys(starts).map(id => [id, share(starts[id], against(champ), work, o.pairs, 7560000)]).sort((a, b) => b[1] - a[1]);
+  for (let n = 0; n < o.stress && !late(); n++) {
+    const id = n === 1 ? 'last itself' : ids[n < 3 ? n : Math.floor(r() * ids.length)][0];
+    const c = climb(n === 1 ? champ : starts[id], o.stressTries, (b, p, sd) => share(b, against(champ), work, 2 * p, sd));
+    RUSH['stress' + (n + 1)] = c; console.log('stress from ' + id + ': ' + pc(share(c, against(champ), fresh, 100, 7820000 + n)) + '  ' + say(c));
+  }
 }
 console.log('\nOn 20 other development kingdoms, ' + o.check + ' pairs each\n' + ''.padEnd(10) + Object.keys(MONEY).concat(Object.keys(RUSH)).map(x => x.slice(0, 8).padStart(9)).join(''));
 for (const id in champs) console.log(id.padEnd(10) + Object.keys(MONEY).map(m => MONEY[m]).concat(Object.keys(RUSH).map(x => against(RUSH[x]))).map(of => pc(share(champs[id], of, fresh, o.check, 7800000)).padStart(9)).join(''));
