@@ -53,7 +53,15 @@
       buy: END_T.concat([{ card: 'Gold' }, { card: 'Duchy', prov: 6 }, { card: v, lessThan: d }, { card: d, upTo: 4 }, { card: 'Silver' }]),
     };
   }
+  // Workshop's recipe (2027-01-02) came from a search against its own counter-plans (docs/gardens-hole.md): the older one, still
+  // used for the other two gainers, lost about 80% to a plain 'Gardens first, then Workshops' rush.
   function gardens(g) {
+    if (g === 'Workshop') return {
+      id: 'gardens:' + g, label: g + ' / Gardens rush', ppr: true,
+      buy: [{ card: 'Province' }, { card: 'Duchy', pileLE: ['Estate', 7] }, { card: 'Gardens', pileLE: [g, 6] }, { card: g, upTo: 2 },
+        { card: 'Duchy' }, { card: 'Estate', pileLE: [g, 3] }, { card: 'Silver', upTo: 7 }, { card: 'Gardens' },
+        { card: 'Estate', pileLE: ['Gardens', 4] }, { card: 'Copper' }],
+    };
     return {
       id: 'gardens:' + g, label: g + ' / Gardens rush', ppr: true,
       // gainers first, then Gardens (Gardens-first measured 1% vs Big Money, this order 90%; 600 games, 2026-10-19)

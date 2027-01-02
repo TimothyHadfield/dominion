@@ -3,6 +3,7 @@
 //   new     Hard as it is in js/ now
 //   found5, found6   the two plans the plan search found in run 53267765218, unchanged
 //   rush    the Gardens rush Hard already knew
+//   one     1 Workshop, then Gardens;  counter: the plan that did best against the new recipe in the search (field.json M12stress4)
 //   medium, money   the Medium computer and plain Big Money, as on the site
 // Every answer is checked against the rules; an illegal one throws.
 'use strict';
@@ -16,6 +17,8 @@ const FOUND = {
   found6: [{ card: 'Province' }, { card: 'Gardens' }, { card: 'Workshop', upTo: 8 }, { card: 'Duchy', pileLE: ['Gardens', 0] }, { card: 'Workshop', upTo: 10 }, { card: 'Estate', pileLE: ['Gardens', 2] },
     { card: 'Silver', upTo: 2 }, { card: 'Copper', upTo: 4 }],
 };
+// 1 Workshop, then Gardens: the plan of the auditor's probe, easy for a person to copy
+const ONE = [{ card: 'Province' }, { card: 'Workshop', upTo: 1 }, { card: 'Gardens' }, { card: 'Workshop', upTo: 8 }, { card: 'Duchy', pileLE: ['Gardens', 0] }, { card: 'Workshop', upTo: 10 }, { card: 'Estate' }, { card: 'Copper' }];
 const attacker = (id, buy) => ({ id, label: id, ppr: true, buy, smart: true, look: false });
 
 const plans = { old: new Map(), new: new Map() }, searchMs = { old: [0, 0], new: [0, 0] };
@@ -26,6 +29,8 @@ function ranked(side, k, ed) {
 }
 function seat(spec, k, ed) {
   if (SIDE[spec]) return { bot: SIDE[spec].S.hardFor(ranked(spec, k, ed)[0]), B: SIDE[spec].B };
+  if (spec === 'one') return { bot: attacker('one', ONE), B: SIDE.old.B };
+  if (spec === 'counter') return { bot: attacker('counter', require('./field.json').M12stress4), B: SIDE.old.B };
   if (FOUND[spec]) return { bot: attacker(spec, FOUND[spec]), B: SIDE.old.B };
   if (spec === 'rush') return { bot: Object.assign(SIDE.old.S.gardens('Workshop'), { smart: true }), B: SIDE.old.B };
   if (spec === 'medium') return { bot: SIDE.old.S.mediumFor(k), B: SIDE.old.B };

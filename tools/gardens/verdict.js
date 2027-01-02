@@ -12,6 +12,8 @@ function pool(name) {
 let failed = 0;
 const say = (bar, ok, text) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + bar + ': ' + text + '\n'); };
 for (const f of ['found5', 'found6']) { const p = pool(f); say('1 ' + f + ' against new Hard', p.s.share <= 0.52 && p.s.high < 0.55, show(p.s)); }
+{ const p = pool('one'); say('9 "1 Workshop, then Gardens" against new Hard', p.s.share <= 0.52 && p.s.high < 0.55, show(p.s)); }
+console.log('     no bar: the strongest known counter-plan against new Hard ' + show(pool('counter').s) + '\n');
 {
   const rows = [].concat(...load(/^search-\d+\.json$/).map(r => { if (r.seed !== SEARCH.seed || r.target !== 'new' || r.group !== SEARCH.group) throw new Error('wrong search'); return r.rows; })).sort((a, b) => a.i - b.i);
   if (rows.length !== SEARCH.kingdoms || rows.some((x, i) => x.i !== i)) throw new Error('searches missing');

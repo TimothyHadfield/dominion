@@ -7,6 +7,7 @@ const LANES = 4;
 // [name, a, b, group, seed, kingdoms, commands]; 10 pairs each
 const MATCHES = [
   ['found5', 'found5', 'new', 'both', 4201, 80, 8], ['found6', 'found6', 'new', 'both', 4201, 80, 8],
+  ['one', 'one', 'new', 'both', 4203, 80, 8], ['counter', 'counter', 'new', 'both', 4204, 80, 8],
   ['newold', 'new', 'old', 'both', 4401, 80, 8], ['elsewhere', 'new', 'old', 'elsewhere', 4501, 200, 20],
   ['new-medium', 'new', 'medium', 'both', 4601, 80, 8], ['old-medium', 'old', 'medium', 'both', 4601, 80, 8],
   ['new-money', 'new', 'money', 'both', 4602, 80, 8], ['old-money', 'old', 'money', 'both', 4602, 80, 8],
