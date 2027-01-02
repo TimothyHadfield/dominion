@@ -1,0 +1,4 @@
+{"step": "dev", "jobs": [
+  ["duel.js --seed 7311 --start L1champ6 --field 10 --rounds 0 --stress 12 --stressTries 400 --minutes 60", "duel.js --seed 7312 --start L1champ5 --field 10 --rounds 0 --stress 12 --stressTries 400 --minutes 60", "duel.js --seed 7313 --start L1champ6 --field 10 --rounds 4 --stress 6 --minutes 60", "duel.js --seed 7314 --start L1champ6 --field 10 --rounds 4 --stress 6 --minutes 60"],
+  ["duel.js --seed 7315 --start L1champ5 --field 10 --rounds 4 --stress 6 --minutes 60", "duel.js --seed 7316 --start L1champ5 --field 10 --rounds 4 --stress 6 --minutes 60", "duel.js --seed 7317 --start L2champ7 --field 10 --rounds 5 --stress 6 --minutes 60", "duel.js --seed 7318 --start L1champ4 --field 10 --rounds 4 --stress 6 --minutes 60"]
+]}
