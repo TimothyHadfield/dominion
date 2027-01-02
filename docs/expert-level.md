@@ -46,5 +46,5 @@ least 2 points of winning chance more. **In kingdoms with both Gardens and Works
 The slowest are Hard's own endgame look-ahead, not the network. A fixed loop took about 11 times as long in the slowed Safari, so that row is stricter than a quarter.
 
 ## Tests
-`node tests/expert.test.js` (files, messages, failures) · `node tools/expert-faults.js` (breaks the files in one place at a time; each must be noticed) · `node tests/expert-ui.mjs` (the real page,
+`node tests/expert.test.js` (files, messages, failures) · `node tools/expert-faults.js` (breaks the files in one place at a time; each must be noticed), `node tools/expert-ui-faults.js` (the same for the page) · `node tests/expert-ui.mjs` (the real page,
 iPhone and laptop size) · `node tests/expert-time.mjs`. On GitHub: push to `expert-check/<name>`.

@@ -16,6 +16,7 @@ jobs:
         include:
           - { name: unit, run: 'for t in engine ai edge fx gardens intrigue profile smart expert; do node tests/$t.test.js || exit 1; done; node tests/online.test.mjs' }
           - { name: faults, run: 'node tools/expert-faults.js' }
+          - { name: ui-faults, browser: 1, run: 'node tools/expert-ui-faults.js' }
           - { name: expert-phone, browser: 1, run: 'ONLY=phone node tests/expert-ui.mjs shots' }
           - { name: expert-laptop, browser: 1, run: 'ONLY=laptop node tests/expert-ui.mjs shots' }
           - { name: time, browser: 1, run: 'node tests/expert-time.mjs' }

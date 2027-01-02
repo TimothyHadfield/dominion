@@ -77,7 +77,7 @@ t('one failure is tried again quietly with a new worker, a second one is an erro
 });
 t('loading: pieces keep it alive, silence ends it, and there is an end to it all in all', async () => {
   const slow = rig((m, reply) => { if (!m.load) return good(m, reply); for (let i = 1; i < 4; i++) setTimeout(() => reply({ more: true }), 100 * i); setTimeout(() => reply({}), 400); }); await slow.x.load(); assert.strictEqual(slow.made, 1);
-  const drip = rig((m, reply) => { const h = setInterval(() => reply({ more: true }), 50); setTimeout(() => clearInterval(h), 3000); }), t0 = Date.now(); await fails(drip.x.load(), /no answer/); assert.ok(Date.now() - t0 > 1000, 'too early'); assert.strictEqual(drip.made, 2);
+  const drip = rig((m, reply) => { const h = setInterval(() => reply({ more: true }), 50); setTimeout(() => clearInterval(h), 3000); }), t0 = Date.now(); await fails(drip.x.load(), /no answer/); assert.ok(Date.now() - t0 > 1000, 'too early'); assert.ok(Date.now() - t0 < 3000, 'too late'); assert.strictEqual(drip.made, 2);
 });
 t('only time in sight counts', async () => {
   let hid = true, out = ''; const r = rig(() => {}, {}, () => hid); r.go().catch(e => { out = e.message; }); await wait(900); assert.strictEqual(out, ''); assert.strictEqual(r.made, 1); hid = false; await wait(900); assert.ok(/no answer/.test(out));

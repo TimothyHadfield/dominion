@@ -29,7 +29,7 @@ const server = createServer(async (q, r) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const URL_ = `http://localhost:${server.address().port}/game/`;
 let bad = 0;
-const ok = (n, good, info) => { if (!good) bad++; console.log((good ? 'ok   ' : 'FAIL ') + n + (info === undefined ? '' : '  ' + JSON.stringify(info))); };
+const ok = (n, good, info) => { if (!good) bad++; console.log((good ? 'ok   ' : 'FAIL ') + n + (info === undefined ? '' : '  ' + JSON.stringify(info))); if (!good && process.env.FIRST) process.exit(1); };
 setTimeout(() => { console.log('FAIL out of time'); process.exit(3); }, 900000).unref();
 
 // keeps every message to the Expert's worker with what is hidden at that moment; __slow holds answers back
@@ -72,7 +72,8 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   const turn = async () => { for (let i = 0; i < 40; i++) { await mine(); const a = await st(); if (a.over) return; await step(); const z = await st(); if (!z.mine && !z.over) return; if (z.asked > a.asked) return; } };
   const deal = async () => { await p.click('[data-start]'); await until(() => DomApp.table); };
   const losses = () => p.evaluate(() => { const s = Profile.stats(); return { losses: s.losses, games: s.games, log: Profile.log().filter(x => x.r === 'l').length, open: !!Profile.openGame('g') }; });
-  const quit = async () => { await p.click('[data-btn="quit"]'); await p.waitForSelector('[data-c="yes"], .pf-dlg'); const text = await p.evaluate(() => (document.querySelector('[data-c="yes"]') || { closest: () => null }).closest('div') ? document.querySelector('[data-c="yes"]').closest('div').parentElement.textContent : 'kit dialog'); await shot('quit'); await p.click('[data-c="yes"]'); await until(() => !DomApp.table); return text; };
+  const LOCK = 900;   // the app ignores button taps right after a redraw (ui.btnLock, against double taps)
+  const quit = async () => { await p.waitForTimeout(LOCK); await p.click('[data-btn="quit"]'); await p.waitForSelector('[data-c="yes"], .pf-dlg'); const text = await p.evaluate(() => (document.querySelector('[data-c="yes"]') || { closest: () => null }).closest('div') ? document.querySelector('[data-c="yes"]').closest('div').parentElement.textContent : 'kit dialog'); await shot('quit'); await p.click('[data-c="yes"]'); await until(() => !DomApp.table); return text; };
   const forget = () => p.evaluate(async () => { for (const k of await caches.keys()) { const x = await caches.open(k); for (const r of await x.keys()) if (/expert-(worker|net)/.test(r.url)) await x.delete(r); } });
   const breakIt = async how => { await p.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await p.waitForTimeout(600); broken = how; await forget(); await p.reload(); await booted(); await shut(); await forget(); };
 
@@ -103,12 +104,12 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   ok(t('its thinking code is not in the page, one worker for all'), await p.evaluate(() => typeof window.DomExpertBrain === 'undefined') && z.made === 1, { made: z.made });
 
   // 3. while it thinks (answers held back)
-  const hold = async ms => { await mine(); await p.evaluate(ms => { window.__slow = ms; }, ms); await turn(); await p.waitForTimeout(450); return st(); };
+  const hold = async ms => { await mine(); await p.evaluate(ms => { window.__slow = ms; }, ms); await turn(); await until(() => /Waiting for Expert/.test((document.querySelector('.info .p1') || {}).textContent)); return st(); };
   let a = await hold(3000); await shot('waiting'); await p.evaluate(() => { DomApp.act(null); DomApp.act(-1); DomApp.undo(); }); z = await st();
   ok(t('it says it waits; my taps meanwhile do nothing'), /Waiting for Expert/.test(a.line) && !a.mine && z.n === a.n, { line: a.line });
   await p.evaluate(() => { location.hash = '#settings'; document.querySelector('[data-tab="settings"]').click(); window.__slow = 50; }); await mine(); const tab = await p.evaluate(() => DomApp.ui.tab); await p.evaluate(() => document.querySelector('[data-tab="play"]').click()); z = await st();
   ok(t('another tab meanwhile: its turn is there on the way back, and I am not pulled back'), tab === 'settings' && z.mine && z.n > a.n, { tab });
-  a = await hold(3000); { const q = await p.locator('[data-btn="quit"]').boundingBox(); await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.mouse.down(); await until(n => DomApp.table.state.actions.length > n, a.n); await p.waitForTimeout(400); const held = (await st()).line; await p.mouse.up(); await p.waitForTimeout(300); const asked = await p.evaluate(() => !!document.querySelector('[data-c="yes"]')), line = (await st()).line; await p.evaluate(() => { const x = document.querySelector('[data-c]:not([data-c="yes"])'); if (x) x.click(); });
+  a = await hold(3000); { const q = await p.locator('[data-btn="quit"]').boundingBox(); await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.waitForTimeout(LOCK); await p.evaluate(() => { window.__slow = 0; }); await p.mouse.down(); await mine(); await p.waitForTimeout(150); const held = (await st()).line; await p.mouse.up(); await p.waitForTimeout(300); const asked = await p.evaluate(() => !!document.querySelector('[data-c="yes"]')), line = (await st()).line; await p.evaluate(() => { const x = document.querySelector('[data-c]:not([data-c="yes"])'); if (x) x.click(); });
     ok(t('its answer lands while my finger is on a button: the tap counts, then the screen changes'), asked && /Waiting/.test(held) && !/Waiting/.test(line), { asked, held, line }); }
   a = await hold(3000); await p.reload(); await booted(); await shut(); await mine(); z = await st(); ok(t('reload while it thinks: it goes on'), z.n > a.n && z.mine);
   a = await hold(8000); const before3 = await losses(); await quit(); await p.click('[data-set="level"] [data-v="easy"]'); await deal(); const n0 = (await st()).n; await p.waitForTimeout(8300); z = await st();
@@ -125,11 +126,11 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
     ok(t(how + ' broken: the page says so, two tries, nobody plays for it'), z.line === 'Expert could not load' && z.n === n1 && !z.mine && z.down && z.made === 2 && q.ch === chal, z);
     const text = await quit(), l = await losses(); ok(t(how + ' broken, ' + (chal ? 'challenge' : 'plain') + ' game: Quit says no loss and is none'), /no loss/.test(text) && l.losses === q.l.losses && l.log === q.l.log && !l.open, { text, was: q.l, l });
   }
-  { const q = await inGame('net', true); await turn(); await until(() => document.querySelector('[data-btn="exagain"]')); broken = ''; await p.click('[data-btn="exagain"]'); await mine(); z = await st(); ok(t('Try again goes on with the same game, which counts again'), z.mine && !z.down && await p.evaluate(() => Profile.isChallenge('g'))); }
+  { const q = await inGame('net', true); await turn(); await until(() => document.querySelector('[data-btn="exagain"]')); broken = ''; await p.waitForTimeout(LOCK); await p.click('[data-btn="exagain"]'); await mine(); z = await st(); ok(t('Try again goes on with the same game, which counts again'), z.mine && !z.down && await p.evaluate(() => Profile.isChallenge('g'))); }
   { const q = await inGame('hang', true); await turn(); await p.waitForTimeout(2300); z = await st(); ok(t('slow to load: leaving is free from 1.5 s on'), z.down && /Waiting for Expert/.test(z.line), z); const text = await quit(), l = await losses(); ok(t('leaving while it loads: no loss'), /no loss/.test(text) && l.losses === q.l.losses && !l.open, { text, l }); }
   { const q = await inGame('net', true); await turn(); await until(() => document.querySelector('[data-btn="exagain"]')); await p.reload(); await booted(); await shut(); await until(() => document.querySelector('[data-btn="exagain"]')); let l = await losses(); const r1 = l.losses === q.l.losses; await p.evaluate(() => document.querySelector('[data-tab="settings"]').click()); await p.click('[data-reset]'); await p.click('[data-c="yes"]'); await p.waitForTimeout(800); await until(() => window.DomApp); l = await losses();   // (it comes back on Settings)
  ok(t('closing and coming back, then Reset: no loss'), r1 && l.losses === q.l.losses && l.log === q.l.log && !l.open && !(await st()).game, { was: q.l, l }); }
-  { const q = await inGame('net', true); await p.click('[data-btn="quit"]'); await p.waitForSelector('.pf-dlg'); const l = await losses(); ok(t('on my own turn, with nothing wrong yet, a challenge game still asks as always'), l.open); void q; }
+  { const q = await inGame('net', true); await p.waitForTimeout(LOCK); await p.click('[data-btn="quit"]'); await p.waitForSelector('.pf-dlg'); const l = await losses(); ok(t('on my own turn, with nothing wrong yet, a challenge game still asks as always'), l.open); void q; }
   // hidden page: the clock for "slow" stands still
   { await inGame('hang', false); await p.evaluate(() => { window.__hid = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hid }); }); await turn(); await p.waitForTimeout(2300); a = await st(); await p.evaluate(() => { window.__hid = false; }); await p.waitForTimeout(2300); z = await st(); ok(t('only time in sight counts'), !a.down && z.down, { hidden: a.down, seen: z.down }); }
 
