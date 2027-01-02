@@ -23,8 +23,8 @@ least 2 points of winning chance more. **In kingdoms with both Gardens and Works
 ## Strength (read once each)
 - Against live Hard: **60.6% [59.8, 61.5]**, 12,000 games on 1,200 held-out kingdoms without the pair Gardens + Workshop (run 53306937320).
 - Over all random kingdoms about 59% (reasoned: about 1 in 7 has the pair, and there it is even). So its rating on the profile is 1560 (Hard 1500).
-- Plans searched to beat it, 24 other kingdoms (run 53306945436): passed its bar (none above 55% with the lower bound above 50%). Worst 55.5% [48.4, 62.6], so that one kingdom stays open; the
-  other 23 are below 50%, average of all 23.1%.
+- Plans searched to beat it, 24 other kingdoms (run 53306945436): passed its bar (none above 55% with the lower bound above 50%). The worst, 55.5% [48.4, 62.6], was played
+  again 2,000 times (run 53316192058): 50.1% [48.1, 52.2], no hole. The other 23 are below 50%, average of all 23.1%.
 - In Gardens + Workshop kingdoms the strongest known counter-plan gets 57.3%: the same as against Hard.
 
 ## Bars for the page (the lead's order of 2027-01-02, written here before its timing run)
