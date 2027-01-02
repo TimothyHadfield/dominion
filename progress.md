@@ -1,6 +1,7 @@
 # Dominion Lab — progress
 
 ## START HERE
+2027-01-02 (build 39, branch `expert-level`, NOT merged or live until the auditor and the lead say so): a fourth computer, **Expert**, above Hard: a small trained network picks the buys before the endgame, the rest is Hard. Only 1 opponent, 2nd edition base cards, offline games. Everything about it, its bars, timing and tests: docs/expert-level.md.
 2027-01-01: shared kits updated (`online.js` e980ca45, profile 2.5.2, fx 1.0.4). In `js/app.js`: a room the kit still remembers is kept after a reload without internet (`kitRoom()`); Back while still asking a host stops asking, with no message, and the form is free again (`net.snap = null` on leaving). Checked with two headless WebKit phones on the Firebase emulator: join and leave, reload without internet, host reload right after a friend's move. Not on a real iPhone.
 Read order: this file → CLAUDE.md → docs/rules-check.md → docs/ideas.md → chat.md.
 2026-12-30 (build 28): profile kit 2.4.2 + shared `online.js` a77165e1 (a winner who leaves a finished online game keeps their name), files swapped only (games between friends aren't wired here, so that part stays off).
