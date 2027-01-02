@@ -1,0 +1,1 @@
+{"step":"dev","jobs":[["manychoose.js --np 3 --part 0 --of 3","manychoose.js --np 3 --part 1 --of 3","manychoose.js --np 3 --part 2 --of 3","manychoose.js --np 4 --only A2champ5,A2champ7,A2champ8,A3champ2"]]}
