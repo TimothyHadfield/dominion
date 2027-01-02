@@ -1,0 +1,35 @@
+# Every test suite of the site on one commit, independent parts side by side. Lives only on the run branch.
+name: suites
+on:
+  push:
+    branches: ['gardens-run/suites*']
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: |
+          bad=0
+          for t in engine.test.js ai.test.js smart.test.js edge.test.js intrigue.test.js profile.test.js fx.test.js online.test.mjs gardens.test.js; do
+            if node tests/$t > out-$t.txt 2>&1; then echo "PASS $t: $(tail -1 out-$t.txt)"; else bad=1; echo "FAIL $t"; tail -30 out-$t.txt; fi
+          done
+          exit $bad
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ['tests/fit-ui.mjs', 'tests/bigcard-ui.mjs', 'tools/pwa-check.mjs']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: |
+          mkdir -p ~/.claude/tools && cd ~/.claude/tools && npm init -y > /dev/null && npm install --silent playwright && npx playwright install --with-deps webkit chromium > /dev/null
+      - run: node ${{ matrix.run }}
