@@ -1,0 +1,22 @@
+# Every test suite of the site on one commit, independent parts side by side. Lives only on the run branch.
+name: suites
+on:
+  push:
+    branches: ['gardens-run/suites*']
+permissions:
+  contents: read
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ['tests/fit-ui.mjs']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: |
+          mkdir -p ~/.claude/tools && cd ~/.claude/tools && npm init -y > /dev/null && npm install --silent playwright && npx playwright install --with-deps webkit chromium > /dev/null
+      - run: node ${{ matrix.run }}
