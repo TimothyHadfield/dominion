@@ -1,7 +1,7 @@
 // The builder against Hard and the Expert ("THE ENGINE RIVAL" in docs/neural-computer-plan.md).
 // node tools/net/builder-try.js --split train --seed 1 --group trim|no --from 0 --to 4 --pairs 4 --think 64 [--free 1] --out f.json
 'use strict';
-const X = require('./builder.js'), A = require('./arena.js'), P = require('./player.js'), B = require('./frozen/bots.js'), { SeatGame } = require('./seat-game.js');
+const X = require('./builder.js'), A = require('./arena.js'), P = require('./player.js'), K = require('./kingdoms.js'), B = require('./frozen/bots.js'), { SeatGame } = require('./seat-game.js');
 const o = require('./args.js')(process.argv, { split: 'train', seed: 1, group: 'trim', from: 0, to: 1, pairs: 4, think: 64, free: 0, habit: 0, out: '' }); B.ROLL.on = true;
 const hy = A.maker('hybrid:tools/net/nets/round1.json:0.02'), lv = A.maker('live'), rows = []; let t = Date.now(); const lap = () => { const s = Math.round((Date.now() - t) / 1000); t = Date.now(); return s; };
 const show = l => l.map(r => r.card + Object.keys(r).filter(x => x !== 'card').map(x => ' ' + x + r[x]).join('')).join(' > ');
@@ -21,10 +21,10 @@ function match(k, me, it, pairs, seed) {
 }
 const ks = X.kingdoms(o.split, o.seed, o.group, o.to);
 for (let i = o.from; i < o.to; i++) {
-  const k = ks[i], ex = hy.make(k), hard = lv.make(k), rivals = [P.plain(hard), P.plain(hard), P.quick(ex)], e = X.engineFor(k, rivals, 5 + i), row = { i, group: o.group, k, list: e.list, fast: e.w, fastActs: e.acts, sec: [lap()] };
-  if (o.free) { const f = X.engineFor(k, rivals, 5 + i, { min: 0 }); row.free = { w: f.w, acts: f.acts, list: f.list }; row.sec.push(lap()); }
+  const k = ks[i], ex = hy.make(k), hard = lv.make(k), rivals = [P.plain(hard), P.plain(hard), P.quick(ex)], e = X.engineFor(k, rivals, 5 + i, { starts: K.hardPlans(k).map(s => s.buy) }), row = { i, group: o.group, k, list: e.list, fast: e.w, fastActs: e.acts, sec: [lap()] };
+  if (o.free) { const f = X.engineFor(k, rivals, 5 + i, { min: 0, starts: K.hardPlans(k).map(s => s.buy) }); row.free = { w: f.w, acts: f.acts, list: f.list }; row.sec.push(lap()); }
   const seed = (Math.imul(o.seed + 5, 2654435761) ^ Math.imul(i + 1 + (o.group === 'trim' ? 0 : 5000), 1597334677)) >>> 0;
-  if (o.habit) { row.habit = match(k, X.bot(e.list, P.plain(hard), 0), hard, o.pairs, seed); row.sec.push(lap()); }
+  if (o.habit) { row.habit = match(k, X.bot(e.list, P.plain(hard), 0), hard, o.habit, seed); row.sec.push(lap()); }
   row.hard = match(k, X.bot(e.list, P.plain(hard), o.think), hard, o.pairs, seed); row.sec.push(lap());
   row.expert = match(k, X.bot(e.list, P.plain(hard), o.think), ex, o.pairs, seed); row.sec.push(lap());
   rows.push(row); if (o.out) require('fs').writeFileSync(o.out, JSON.stringify(rows));

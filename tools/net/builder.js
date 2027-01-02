@@ -15,7 +15,7 @@ const FREE = ['Village', 'Festival', 'Laboratory', 'Market', 'Merchant', 'Poache
 const has = (h, c) => h.indexOf(c) >= 0;
 const shuf = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
 
-// ---- the list. A rule: {card, upTo, turn (not before), prov (only when so few are left), room (a terminal: only while Villages carry it), need (a Village: only when terminals ask for it)}
+// ---- the list. A rule: {card, upTo, turn (not before), prov (only when so few are left), room (a terminal: only while Villages carry it), need (a Village: only when terminals ask for it), till (not after this turn), minDeck, minMoney}
 function buyByList(list, g, p) {
   const m = B.deckCounts(p); let t = 0, v = 0;
   for (const c in m) { if (c === '__total') continue; if (TERMINAL(c) && c !== 'Chapel') t += m[c]; if (VILLAGE[c]) v += m[c] * VILLAGE[c]; }
@@ -28,6 +28,9 @@ function buyByList(list, g, p) {
     if (r.upTo != null && (m[c] || 0) >= r.upTo) continue;
     if (r.turn != null && p.turns < r.turn && g.supply.Province > 5) continue;
     if (r.prov != null && g.supply.Province > r.prov) continue;
+    if (r.minDeck != null && m.__total < r.minDeck) continue;
+    if (r.minMoney != null && (m.Copper || 0) + 2 * (m.Silver || 0) + 3 * (m.Gold || 0) < r.minMoney) continue;
+    if (r.till != null && p.turns > r.till) continue;
     if (r.room != null && t >= v + 1 + r.room) continue;
     if (r.need != null && v >= t + r.need) continue;
     if (((c === 'Province' && left === 1) || (left === 1 && empty >= 2)) && mine + (CARDS[c].vp || 0) < opp) continue;   // never end a lost game
@@ -107,18 +110,18 @@ function future(g, p, list, rival, first, seed) {
   s.gen = s.rest(s.players[p.i], first); s.advance(undefined);
   const w = s.result.winners; return w.indexOf(p.i) >= 0 ? 1 / w.length : 0;
 }
-// the best of `opts` (the first one is habit): everybody gets 16 futures, the better ones more
+// the best of `opts` (the first one is habit): everybody gets 24 futures, the better ones more; habit gives way only to something clearly better
 function choose(g, p, list, rival, opts, more) {
   if (opts.length < 2) return opts[0];
   let h = 7; const pub = JSON.stringify([g.supply, p.hand, p.draw.slice().sort(), p.turns, g.phase, g.actions, g.buys, g.coins, g.players[1 - p.i].turns]); for (let i = 0; i < pub.length; i++) h = (Math.imul(h, 31) + pub.charCodeAt(i)) >>> 0;
   const c = opts.map((o, i) => ({ o, i, w: 0, n: 0 })), run = (e, to) => { for (; e.n < to; e.n++) e.w += future(g, p, list, rival, e.o, (h + e.n * 7919) >>> 0); };
   const sort = a => a.sort((x, y) => y.w / y.n - x.w / x.n || x.i - y.i), base = c[0];
-  for (const e of c) run(e, 16);
-  let top = sort(c.slice()).slice(0, 4); if (!top.includes(base)) top.push(base);
-  for (const e of top) run(e, 48);
+  for (const e of c) run(e, 24);
+  let top = sort(c.slice()).slice(0, 3); if (!top.includes(base)) top.push(base);
+  for (const e of top) run(e, Math.max(24, more >> 2));
   top = sort(top).slice(0, 2); if (!top.includes(base)) top.push(base);
   for (const e of top) run(e, more);
-  const best = sort(top)[0]; return best.w / best.n > base.w / base.n + 0.01 ? best.o : base.o;
+  const best = sort(top)[0]; return best.w / best.n > base.w / base.n + 0.02 ? best.o : base.o;
 }
 function options(g, p, list) {
   const own = buyByList(list, g, p), out = [own];
@@ -158,7 +161,7 @@ function randomList(k, r) {
 }
 function change(list, k, r) {
   const m = JSON.parse(JSON.stringify(list)), pick = a => a[Math.floor(r() * a.length)], w = r();
-  if (w < 0.5) { const q = pick(m), key = pick(Object.keys(q).filter(x => x !== 'card').concat(['upTo'])); if (q[key] == null) { if (q.card === 'Province') return null; q[key] = 3; } else q[key] = Math.max(key === 'room' || key === 'need' ? -1 : 1, q[key] + (r() < 0.5 ? -1 : 1)); } else if (w < 0.75) { const i = 1 + Math.floor(r() * (m.length - 2)), t = m[i]; m[i] = m[i + 1]; m[i + 1] = t; } else if (w < 0.9) { const c = pick(k.filter(c => is(c, 'Action')).concat(['Silver', 'Gold'])); m.splice(1 + Math.floor(r() * m.length), 0, Object.assign({ card: c, upTo: 1 + Math.floor(r() * 3) }, TERMINAL(c) && c !== 'Chapel' ? { room: 0 } : {})); } else m.splice(1 + Math.floor(r() * (m.length - 1)), 1);
+  if (w < 0.5) { const q = pick(m), key = pick(Object.keys(q).filter(x => x !== 'card').concat(['upTo'], r() < 0.3 ? [pick(['turn', 'till'])] : [])); if (q[key] == null) { if (q.card === 'Province') return null; q[key] = key === 'upTo' ? 3 : 4 + Math.floor(r() * 8); } else if (r() < 0.15 && q.card !== 'Province') delete q[key]; else q[key] = Math.max(key === 'room' || key === 'need' ? -1 : 1, q[key] + (r() < 0.5 ? -1 : 1)); } else if (w < 0.75) { const i = 1 + Math.floor(r() * (m.length - 2)), t = m[i]; m[i] = m[i + 1]; m[i + 1] = t; } else if (w < 0.9) { const c = pick(k.filter(c => is(c, 'Action')).concat(['Silver', 'Gold'])); m.splice(1 + Math.floor(r() * m.length), 0, Object.assign({ card: c, upTo: 1 + Math.floor(r() * 3) }, TERMINAL(c) && c !== 'Chapel' ? { room: 0 } : {})); } else m.splice(1 + Math.floor(r() * (m.length - 1)), 1);
   return m;
 }
 // one fast game: my share, and how many Actions I played a turn from my 8th turn on
@@ -174,21 +177,24 @@ function fast(k, list, rival, seat, seed) {
   let acts = 0, n = 0; for (const t of g.turns) if (t.seat === seat && t.round >= 8) { acts += t.played.length; n++; }
   const w = g.result.winners; return { w: w.includes(seat) ? 1 / w.length : 0, acts, n };
 }
-function rate(k, list, rivals, from, to) {
-  let w = 0, a = 0, n = 0, c = 0;
-  for (let j = from; j < to; j++) for (const s of [0, 1]) { const x = fast(k, list, rivals[j % rivals.length], s, (991 + j * 7919) >>> 0); w += x.w; a += x.acts; n += x.n; c++; }
-  return { list, w: w / c, acts: n ? a / n : 0 };
+// more games for a list: x keeps the sums, so a list that stays in the race is known better and better
+function rate(k, x, rivals, from, to) {
+  for (let j = from; j < to; j++) for (const s of [0, 1]) { const q = fast(k, x.list, rivals[j % rivals.length], s, (991 + j * 7919) >>> 0); x.sum += q.w; x.played += q.acts; x.late += q.n; x.games++; }
+  x.w = x.sum / x.games; x.acts = x.late ? x.played / x.late : 0; return x;
 }
+const fresh = list => ({ list, sum: 0, played: 0, late: 0, games: 0, w: 0, acts: 0 });
 function engineFor(k, rivals, seed, size) {
-  const Z = Object.assign({ random: 360, steps: 200, min: MIN_ACTS }, size), r = rng(seed), ok = x => (x.acts >= Z.min ? x.w : x.w / 10), best = a => a.sort((x, y) => ok(y) - ok(x));
-  let pool = []; for (let i = 0; i < Z.random; i++) pool.push(rate(k, randomList(k, r), rivals, 0, 6));
-  pool = best(pool).slice(0, Z.random / 6).map(x => rate(k, x.list, rivals, 10, 30)); pool = best(pool).slice(0, 4).map(x => rate(k, x.list, rivals, 30, 90));
-  const ends = best(pool).slice(0, 2).map((x, j) => {
-    let cur = x.list;
-    for (let t = 0; t < Z.steps; t++) { const m = change(cur, k, r); if (!m) continue; const a = 100 + 20 * (t + j * Z.steps), q = rate(k, m, rivals, a, a + 16); if (q.acts < Z.min) continue; if (q.w > rate(k, cur, rivals, a, a + 16).w) cur = m; }
-    return rate(k, cur, rivals, 100000, 100100);
-  });
-  return best(ends)[0];   // {list, w (fast games, habit only), acts}
+  const Z = Object.assign({ random: 600, gens: 40, min: MIN_ACTS, starts: [] }, size), r = rng(seed); let at = 0; const next = n => { const a = at; at += n; return [a, at]; };
+  const score = x => (x.acts >= Z.min ? 1 : 0.1) * Math.max(0.001, x.w - 0.25 / Math.sqrt(x.games)), best = a => a.sort((x, y) => score(y) - score(x));   // (half a standard error off: luck counts less)
+  const all = (a, n) => { const [p, q] = next(n); for (const x of a) rate(k, x, rivals, p, q); return best(a); };
+  let pool = Z.starts.map(fresh); for (let i = 0; i < Z.random; i++) pool.push(fresh(randomList(k, r)));
+  pool = all(pool, 6).slice(0, Z.random / 10); pool = all(pool, 24).slice(0, 16); pool = all(pool, 60).slice(0, 10);
+  for (let t = 0; t < Z.gens; t++) {
+    const kids = []; while (kids.length < 32) { let m = pool[Math.floor(r() * r() * pool.length)].list; for (let i = 1 + Math.floor(r() * 3); i > 0; i--) m = change(m, k, r) || m; kids.push(fresh(m)); }
+    const good = all(all(kids, 12).slice(0, 8), 48).slice(0, 4); all(pool, 24); pool = best(pool.concat(good)).slice(0, 10);
+  }
+  const top = pool.slice(0, 3).map(x => rate(k, fresh(x.list), rivals, 1000000, 1000200));
+  return best(top)[0];   // {list, w (400 fast games it hadn't seen, habit only), acts}
 }
 // ---- kingdoms where good people build engines: a Village, cards that draw, an extra buy. trim = with Chapel or Sentry, no = without
 const engineKingdom = (k, trim) => k.includes('Village') && ['Smithy', 'Council Room', 'Laboratory', 'Witch'].some(c => k.includes(c)) && ['Market', 'Festival', 'Council Room'].some(c => k.includes(c)) &&

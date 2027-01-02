@@ -58,7 +58,7 @@ function hybrid(c, four, out) {
   } else if (c.step === 'hy-replay') { // one found plan, 1,000 pairs against the hybrid and (explanation only) live Hard
     out.push({ name: 'replay', run: [].concat(...[HYBRID.net, 'live'].map((b, j) => four(q => ['replay.js', '--target', b, '--seed', 1861, '--from', q * 250, '--to', (q + 1) * 250, '--out', 'out/rp-' + j + '-' + q + '.json']))) });
   } else if (c.step === 'hy-engdev') { // the engine rival while it is being built: training kingdoms, not counted
-    out.push({ name: 'engdev', run: four(q => ['builder-try.js', '--split', 'train', '--seed', c.seed || 1, '--group', q % 2 ? 'no' : 'trim', '--from', (q >> 1) * 4, '--to', (q >> 1) * 4 + 4, '--pairs', 4, '--think', 64, '--free', 1, '--habit', 1, '--out', 'out/ed-' + q + '.json']) });
+    out.push({ name: 'engdev', run: four(q => ['builder-try.js', '--split', 'train', '--seed', c.seed || 1, '--group', q % 2 ? 'no' : 'trim', '--from', (q >> 1) * 4, '--to', (q >> 1) * 4 + 4, '--pairs', 6, '--think', 240, '--free', 0, '--habit', 40, '--out', 'out/ed-' + q + '.json']) });
   } else throw new Error('unknown step ' + c.step);
 }
 const T = 'tools/net/';
