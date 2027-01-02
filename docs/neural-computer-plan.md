@@ -20,7 +20,9 @@ Opponent: the frozen Hard WITH the Gardens hole (the fix is branch `hard-gardens
 | final | 53283085706 | **PASSED, read once: 63.5% [62.5, 64.5]**, 12,000 games on 1,200 held-out kingdoms against frozen Hard, margin 0.02; 818,098 answers checked, 0 illegal; 18.2% of buys changed |
 
 **The split:** 168 kingdoms with Gardens + Workshop 88.8% [87.3, 90.4]; the other 1,032 kingdoms 59.4% [58.5, 60.2]. So the hole explains part of the
-size, not the pass. Job-hours used: 5.4 of 40, plus the teacher job (explanation only; still playing in run 53278730804 when this was written).
+size, not the pass. Job-hours used: 6.3 of 40, everything included.
+**The teacher** (64 rollouts on the spot, explanation only, val kingdoms): 54.4% [50.9, 57.9], below the net's 66.1% on the same games. Likely reason
+(reasoned, not measured): 64 rollouts are noisy, and the net averages over a million positions.
 **Next: the auditor reads the pilot. No self-play before that.** Not measured: the net against plans searched to beat it (the hole check with the net as
 target), against the partners, against the fixed Hard, its speed on a phone, and 3 to 4 players.
 
