@@ -1,0 +1,4 @@
+{"step": "dev", "jobs": [
+  ["duel.js --seed 7301 --start z3", "duel.js --seed 7302 --start z3", "duel.js --seed 7303 --start one", "duel.js --seed 7304 --start found6"],
+  ["try.js 14 7206 ironworks 20 ^(rush|1first|z3|k1|k2|k3)$", "try.js 14 7207 woodcutter 20 ^(rush|z3|k1|k2|k3)$", "duel.js --seed 7305 --group ironworks --start z3 --rounds 5", "duel.js --seed 7306 --group woodcutter --start z3 --rounds 5"]
+]}
