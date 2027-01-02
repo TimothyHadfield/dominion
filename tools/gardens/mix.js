@@ -9,6 +9,7 @@ const fs = require('fs'), path = require('path'), T = require('./table.js'), E =
 const S = T.SIDE.old.S, B = T.SIDE.old.B; B.ROLL.on = false;
 const mode = process.argv[2], o = require('./args.js')(process.argv.slice(0, 2).concat(process.argv.slice(mode === 'solve' ? 4 : 3)), { part: 0, of: 1, out: '', in: '', seed: 7661, minutes: 25, tries: 150, kingdoms: 20, pairs: 6, limit: 0, searches: 2, testTries: 300, confirm: 40, each: 5 });
 const MONEY = { money: () => ({ bot: S.bigMoney(), B }), medium: k => ({ bot: S.mediumFor(k), B }), other: k => T.seat('other', k) };
+const FLOOR = { money: 0.90, medium: 0.80, other: 0.75 }; // the mix's own share against each
 const bot = buy => ({ bot: { id: 'x', label: 'x', ppr: true, smart: true, buy }, B }), ks = (n, seed) => Array.from({ length: n }, (_, i) => T.kingdom('both', seed, i));
 const seatOf = (plans, id) => (MONEY[id] ? MONEY[id] : () => bot(plans[id]));
 function share(a, b, K, pairs, seed) { let s = 0; K.forEach((k, i) => { const x = a(k), y = b(k); for (let j = 0; j < pairs; j++) s += T.pair(k, x, y, T.gameSeed(seed, i, j)); }); return s / (K.length * pairs); }
@@ -36,7 +37,9 @@ const cell = (C, x, y) => (x === y ? 0.5 : C[x + '|' + y] != null ? C[x + '|' + 
 function load(dir) { const C = {}, plans = {}; Object.keys(FIELD).slice(0, o.limit || undefined).forEach(x => { plans[x] = FIELD[x]; }); for (const f of fs.readdirSync(dir, { recursive: true }).map(String).filter(f => /^[mn]-.*json$/.test(path.basename(f)))) { const r = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); Object.assign(C, r.cells); Object.assign(plans, r.plans || {}); } return { C, plans }; }
 function best({ C, plans }) {
   const rows = Object.keys(plans).filter(x => Object.keys(plans).every(y => cell(C, x, y) != null)), cols = rows.concat(Object.keys(MONEY));
-  return solve(rows, cols, rows.map(x => cols.map(y => cell(C, x, y))));
+  // against money players the mix has to keep its floor (docs/gardens-mix.md): that much of its share counts as even
+  const v = solve(rows, cols, rows.map(x => cols.map(y => cell(C, x, y) - (FLOOR[y] ? FLOOR[y] - 0.5 : 0))));
+  v.money = Object.keys(FLOOR).map(y => y + ' ' + pc(v.mix.reduce((s, x) => s + x.w * cell(C, x.id, y), 0))).join(', '); return v;
 }
 // a plan's share against the mix; the members are dealt out in proportion to their weights
 function againstMix(buy, mix, K, pairs, seed) { const list = mixList(buy, mix, K, pairs, seed); return list.reduce((s, r) => s + r.sum, 0) / (K.length * pairs); }
@@ -75,7 +78,7 @@ function hunt(start, mix, K, tries, r, late) { // a change must win a quick look
   }
   return c;
 }
-const pc = x => (100 * x).toFixed(1), tell = v => v.mix.map(x => x.id + ' ' + pc(x.w) + '%').join(', ') + ' | no mix holds under ' + pc(v.bound) + ' | hardest: ' + v.worst.slice(0, 5).map(x => x[0] + ' ' + pc(x[1])).join(', ');
+const pc = x => (100 * x).toFixed(1), tell = v => v.mix.map(x => x.id + ' ' + pc(x.w) + '%').join(', ') + ' | the mix gets ' + v.money + ' | no mix holds under ' + pc(v.bound) + ' | hardest: ' + v.worst.slice(0, 5).map(x => x[0] + ' ' + pc(x[1])).join(', ');
 const withBuys = (mix, plans) => mix.map(x => Object.assign({ buy: plans[x.id] }, x));
 module.exports = { solve, mixList, againstMix };
 
@@ -104,5 +107,10 @@ else if (mode === 'matrix') {
     const at = n * o.of + o.part, id = at < 4 ? order[at][0] : order[Math.floor(r() * 40)][0], c = hunt(starts[id], mix, work, o.testTries, r, () => false), s = summary(mixList(c, mix, fresh, o.each, 5900000 + at));
     rows.push({ from: id, share: s.share, low: s.low, high: s.high, buy: c }); console.log('counter from ' + id + ': ' + pc(s.share) + '% [' + pc(s.low) + ', ' + pc(s.high) + '] ' + JSON.stringify(c));
   }
-  if (o.out) fs.writeFileSync(o.out, JSON.stringify({ seed: o.seed, rows }));
+  const money = {};
+  if (o.part === 0) for (const y in MONEY) { // the floors, on the same new kingdoms: the money player against the mix, turned round
+    const seats = mix.map(x => bot(x.buy)); let u = 0.3; const l = fresh.map((k, i) => { const a = MONEY[y](k); let sum = 0; for (let j = 0; j < 10; j++) { u = (u + 0.6180339887) % 1; let c = 0, m = 0; while (m < mix.length - 1 && (c += mix[m].w) <= u) m++; sum += 1 - T.pair(k, a, seats[m], T.gameSeed(5950000, i, j)); } return { i, pairs: 10, sum }; });
+    const s = summary(l); money[y] = s; console.log('the mix against ' + y + ': ' + pc(s.share) + '% [' + pc(s.low) + ', ' + pc(s.high) + '], floor ' + pc(FLOOR[y]));
+  }
+  if (o.out) fs.writeFileSync(o.out, JSON.stringify({ seed: o.seed, rows, money }));
 } else throw new Error('matrix, solve, grow or test');

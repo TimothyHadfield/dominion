@@ -14,4 +14,9 @@ Lowest priority, at most 2 job-hours in all, 1 job at a time, tools only: **noth
    Every find is played again on 40 new kingdoms × 5 pairs. **Passes when the best of the 8 is under 55%.** The best of 8 finds is a little inflated by picking; that counts against the mix, so no correction.
 Plans play without look-ahead, as the live recipe does.
 
+5. **Added after the table, before any counter search or test:** the mix must also keep at least 90% against Big Money, 80% against Medium's plan and 75% against the best plan that isn't a
+   Gardens rush (two of them are the floors the live recipe was chosen by). The solver counts a share at the floor as even, and the test measures them too: passing needs every floor as well.
+
 ## Log
+- Table: `gardens-run/mix1`, run 53306098412 (3 minutes), 13,200 matchups, kept in `tools/gardens/mixtable/`. Without floors the best mix is even against every kept counter-plan (worst 50.2%),
+  but gets only 49% against the best plan that isn't a Gardens rush, where the live recipe gets about 84%. That would make Hard weaker against ordinary play, hence rule 5.
