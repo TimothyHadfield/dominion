@@ -1,0 +1,23 @@
+{
+ "step": "step1",
+ "jobs": [
+  [
+   "match.js --a found6 --b old --group helper --seed 1102 --from 0 --to 20 --pairs 10 --out out/s1-helper-found6-0.json",
+   "match.js --a found5 --b old --group nohelper --seed 1103 --from 20 --to 40 --pairs 10 --out out/s1-nohelper-found5-20.json",
+   "search.js --target old --group helper --seed 1202 --from 0 --to 2 --out out/s1-search-helper-0.json",
+   "search.js --target old --group nohelper --seed 1203 --from 0 --to 2 --out out/s1-search-nohelper-0.json"
+  ],
+  [
+   "match.js --a found6 --b old --group helper --seed 1102 --from 20 --to 40 --pairs 10 --out out/s1-helper-found6-20.json",
+   "match.js --a found6 --b old --group nohelper --seed 1103 --from 0 --to 20 --pairs 10 --out out/s1-nohelper-found6-0.json",
+   "search.js --target old --group helper --seed 1202 --from 2 --to 4 --out out/s1-search-helper-2.json",
+   "search.js --target old --group nohelper --seed 1203 --from 2 --to 4 --out out/s1-search-nohelper-2.json"
+  ],
+  [
+   "match.js --a found5 --b old --group nohelper --seed 1103 --from 0 --to 20 --pairs 10 --out out/s1-nohelper-found5-0.json",
+   "match.js --a found6 --b old --group nohelper --seed 1103 --from 20 --to 40 --pairs 10 --out out/s1-nohelper-found6-20.json",
+   "search.js --target old --group helper --seed 1202 --from 4 --to 6 --out out/s1-search-helper-4.json",
+   "search.js --target old --group nohelper --seed 1203 --from 4 --to 6 --out out/s1-search-nohelper-4.json"
+  ]
+ ]
+}
