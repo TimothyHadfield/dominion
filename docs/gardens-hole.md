@@ -1,8 +1,28 @@
 # The Gardens hole in Hard (branch `hard-gardens`, 2027-01)
 
-## WHERE IT STANDS (2027-01-02, stopped for a chat reset)
-**The hole is real, its cause is measured, a good fix is found on development kingdoms but NOT built. `js/` is untouched; no bar has been
-played; seeds 4201, 4301, 4401 and 4501 are unread.** `tests/gardens.test.js` is written but never run, and must fail until the fix is in.
+## WHERE IT STANDS (2027-01-02, second chat)
+**The hole is real and its cause is measured. Everything around the fix is built; the recipe itself is NOT chosen yet (`gardens()` in `js/sim.js`
+is still the old one). No bar has been played: seeds 4201, 4301, 4401, 4501, 4601, 4602, 4701 and 4702 are unread.**
+`node tests/gardens.test.js` was run on the unfixed recipe and fails where it must: new against old 50.0%, found plan against new 85.9%.
+
+**Playing on GitHub** (workflow `gardens.yml`, a push of `gardens-run/<name>` holding `.github/gardens-run.json` starts it):
+- `gardens-run/dev1`, run 53278149329, development seeds: `duel.js` looks for a recipe and for the best counter-plan to it, in turns (up to 150 minutes);
+  also `try.js` on Ironworks and Woodcutter.
+- `gardens-run/step1`: the rest of step 1 (found6 on `helper`, both on `nohelper`, searches 1202 and 1203).
+
+**Next, in this order**
+1. Read dev1. Choose the recipe: about 85 to 93 against money as z3, and the smallest loss to its best counter-plan (z3 loses about 45 to 55 to "1 first + e").
+2. Put it in `gardens()` in `js/sim.js`, for Workshop only unless `try.js` / `duel.js` show the same gain for Ironworks or Woodcutter. Check 3 and 4 players: `node tools/gardens/multi.js 12 7501 24`.
+3. `gardens:Workshop` in `js/strength-data.js` (same method as `tools/build-strength.js`: 2,000 games, seed 4242); raise the `?v=` stamps
+   (sim.js and strength-data.js in `index.html` and `js/worker.js`, worker.js in `js/app.js`, app.js in `index.html`).
+   The plan cache number is done (`PLAN_V` 4, `SEARCH_V` 2).
+4. All test suites, `node tests/gardens.test.js`; commit; then push `gardens-run/bars` with `{"step":"bars"}` ONCE (6 jobs); the `verdict` job says pass or fail per bar.
+
+Local sweep (14 kingdoms, seed 7205, no look-ahead; against money / Medium / old rush / found6 / "1 first + e"): z3 93 / 85 / 91 / 61 / 45;
+k1 58 / 41 / 98 / 62 / 50; k2 69 / 52 / 97 / 59 / 47; k3 answer 78 / 61 / 92 / 61 / 46; k4 83 / 71 / 86 / 42 / 28. Holding the rush costs wins against money.
+`out/` (untracked) holds the raw files of step 1's counted matches on `both` and `helper`; keep it.
+
+### Where it stood before (first chat)
 
 **Step 1** (80 fresh kingdoms with both cards, seed 1101, 1,600 games each): found5 77.8% [74.2, 81.4], found6 79.3% [75.6, 83.0] against Hard.
 In 77 of 80 Hard plays its own Workshop / Gardens rush and loses about 81%; in the other 3 it picks 2 Witches and the found plans get 3 to 5%.
@@ -27,7 +47,7 @@ Workshop up to 8; Gardens; Duchy once the Gardens are gone; Workshop up to 10; E
 **Open problem:** "1 first + e" (1 Workshop, then Gardens, Workshops to 8, Duchy, Workshops to 10, Estate, Copper) gets about 56% against z3, so bar 2
 may fail. That plan is itself bad against money (58%, and 41% against Medium).
 
-**Exact next step:** `node tools/gardens/try.js 14 7205 both 20 "^k"` (about 5 minutes; it was stopped after k0 and k1): is there a plan that keeps about 90
+**Next step as written then (replaced by the list above):** `node tools/gardens/try.js 14 7205 both 20 "^k"` (about 5 minutes; it was stopped after k0 and k1): is there a plan that keeps about 90
 against money and holds "1 first + e" to 50? Then: put the winner in `gardens()` in `js/sim.js`; give the app's plan cache a new number without
 turning on plan search v3 (`PLAN_V` 3 would; split the method number from the cache number, and update `tests/arena.js`); raise the `?v=` stamps of sim.js and
 worker.js; remeasure `gardens:Workshop` in `js/strength-data.js`. Check before changing them too: Ironworks and Woodcutter (`why.js` and `try.js` take
@@ -65,6 +85,15 @@ The found plans play as in the search: unchanged, with the never-end-on-a-loss r
    `js/bots.js` is unchanged), or else lower bound above 49%.
 5. time per decision of new at most 1.10 × old, both sides timed in the same games of bar 3. The plan search itself is timed too and reported.
 6. Easy and Medium play exactly as before: replay of whole games, old code against new.
+
+Added 2027-01-02, before any bar was played (bars 1 to 6 are unchanged):
+
+7. Not worse against money: new and old each play Medium (seed 4601) and plain Big Money (seed 4602) on the same 80 `both` kingdoms × 10 pairs.
+   The difference new minus old, per kingdom, has its lower bound above -1 point, for each.
+8. Gardens + Ironworks (Base + Intrigue, seed 4701) and Gardens + Woodcutter (1st edition, seed 4702), 40 kingdoms × 10 pairs each: the same plan
+   everywhere, or else lower bound of new vs old above 49%.
+
+Sizes and seeds as run: `tools/gardens/job.js`; pass or fail is worked out by `tools/gardens/verdict.js`. Started once; a crashed job may be rerun with the same seeds.
 
 A failed bar is reported as failed. A second fix would get new seeds.
 

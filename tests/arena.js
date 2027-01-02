@@ -8,7 +8,7 @@
 //   old   = frozen Hard vs frozen Hard (fairness check: must come out about 50%)
 //   look 0 turns the endgame rollouts off for both sides (about 500x faster; for screening ideas)
 // Plans are cached in the OS temp folder (dominion-arena-plans.json), since a plan search takes seconds.
-// To try plan search v3 (evolved plans): set PLAN_V = 3 in js/sim.js.
+// To try plan search v3 (evolved plans): set SEARCH_V = 3 in js/sim.js and raise PLAN_V (it names the cached plans here too).
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
 const C = require('../js/cards.js');

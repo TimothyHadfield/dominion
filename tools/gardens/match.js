@@ -24,6 +24,7 @@ if (o.pool) {
     for (let j = 0; j < o.pairs; j++) row.sum += T.pair(k, a, b, T.gameSeed(o.seed, i, j), ed);
     r.time.a[0] += a.ns; r.time.a[1] += a.asked; r.time.b[0] += b.ns; r.time.b[1] += b.asked;
     r.rows.push(row);
+    r.searchMs = T.searchMs;
     if (o.each) console.log('#' + i + ' ' + (100 * row.sum / o.pairs).toFixed(0) + '%  ' + row.plans.join(' | ') + '  ' + row.k);
   }
   if (o.out) { fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true }); fs.writeFileSync(o.out, JSON.stringify(r)); }

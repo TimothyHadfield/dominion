@@ -130,7 +130,7 @@
   // (40 kingdoms x 200 games, 2026-10-27).
   function findBest(kingdom, opts) {
     opts = opts || {};
-    const v = opts.v == null ? PLAN_V : opts.v;
+    const v = opts.v == null ? SEARCH_V : opts.v;
     const report = opts.onProgress;
     // v3: the search so far is the first 40% of the bar, the evolution the rest
     if (report && v >= 3) opts = Object.assign({}, opts, { onProgress: x => report(0.4 * Math.min(1, x)) });
@@ -303,10 +303,12 @@
   // (smart only) replay exactly as they were played.
   // look 2 (2026-12-01): the same look-ahead, made strictly fair (see bots.js rollBuy).
   const HARD = { smart: true, look: 2 };
-  // Version of Hard's plan search; the app keys its plan cache on it so old cached plans are searched again.
-  // v3 (evolve the plan, findBest opts.v = 3) measured +2.8% without the look-ahead but only +1.6 +/- 2.3 with it
+  // SEARCH_V: how Hard searches for its plan. v3 (evolve the plan, findBest opts.v = 3) measured +2.8% without the look-ahead but only +1.6 +/- 2.3 with it
   // (700 games, 2026-12-01) and made the search ~2.5x slower, so Hard stays on v2. See docs/ai-strength.md.
-  const PLAN_V = 2;
+  const SEARCH_V = 2;
+  // The app keys its plan cache on PLAN_V, so old cached plans are searched again: raise it whenever a search can
+  // give another plan (the method or a recipe). 4 = the new Gardens rush (2027-01-02); 3 was the v3 experiment.
+  const PLAN_V = 4;
   function hardFor(plan) { return Object.assign({}, plan, HARD); }
 
   // What a plan buys on its first two turns, for the two possible opening splits ($4/$3 and $5/$2).
@@ -324,5 +326,5 @@
     return out;
   }
 
-  return { opening, hardFor, HARD, PLAN_V, evolve, mutate, bigMoney, withCard, twoCards, villageDraw, gardens, candidates, playGame, versus, findBest, quickPlan, mediumFor, hashKingdom };
+  return { opening, hardFor, HARD, PLAN_V, SEARCH_V, evolve, mutate, bigMoney, withCard, twoCards, villageDraw, gardens, candidates, playGame, versus, findBest, quickPlan, mediumFor, hashKingdom };
 });

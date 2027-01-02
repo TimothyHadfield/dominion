@@ -3,6 +3,7 @@
 //   new     Hard as it is in js/ now
 //   found5, found6   the two plans the plan search found in run 53267765218, unchanged
 //   rush    the Gardens rush Hard already knew
+//   medium, money   the Medium computer and plain Big Money, as on the site
 // Every answer is checked against the rules; an illegal one throws.
 'use strict';
 const E = require('./old/engine.js');
@@ -17,16 +18,18 @@ const FOUND = {
 };
 const attacker = (id, buy) => ({ id, label: id, ppr: true, buy, smart: true, look: false });
 
-const plans = { old: new Map(), new: new Map() };
+const plans = { old: new Map(), new: new Map() }, searchMs = { old: [0, 0], new: [0, 0] };
 function ranked(side, k, ed) {
   const key = k.slice().sort().join() + (ed || 2), m = plans[side];
-  if (!m.has(key)) m.set(key, SIDE[side].S.findBest(k, { edition: ed || 2 }).ranked.map(x => x.strat));
+  if (!m.has(key)) { const t = Date.now(); m.set(key, SIDE[side].S.findBest(k, { edition: ed || 2 }).ranked.map(x => x.strat)); searchMs[side][0] += Date.now() - t; searchMs[side][1]++; }
   return m.get(key);
 }
 function seat(spec, k, ed) {
   if (SIDE[spec]) return { bot: SIDE[spec].S.hardFor(ranked(spec, k, ed)[0]), B: SIDE[spec].B };
   if (FOUND[spec]) return { bot: attacker(spec, FOUND[spec]), B: SIDE.old.B };
   if (spec === 'rush') return { bot: Object.assign(SIDE.old.S.gardens('Workshop'), { smart: true }), B: SIDE.old.B };
+  if (spec === 'medium') return { bot: SIDE.old.S.mediumFor(k), B: SIDE.old.B };
+  if (spec === 'money') return { bot: SIDE.old.S.bigMoney(), B: SIDE.old.B };
   throw new Error('unknown player ' + spec);
 }
 
@@ -76,4 +79,4 @@ function kingdom(group, seed, i) {
   throw new Error('no kingdom for ' + group);
 }
 const gameSeed = (seed, i, j) => (Math.imul(seed + 5, 2654435761) ^ Math.imul(i * 4099 + j + 1, 1597334677)) >>> 0;
-module.exports = { SIDE, FOUND, GROUPS, HELP, attacker, ranked, seat, play, pair, kingdom, gameSeed };
+module.exports = { searchMs, SIDE, FOUND, GROUPS, HELP, attacker, ranked, seat, play, pair, kingdom, gameSeed };

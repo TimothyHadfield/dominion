@@ -5,7 +5,13 @@
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const LANES = 4;
 // [name, a, b, group, seed, kingdoms, commands]; 10 pairs each
-const MATCHES = [];
+const MATCHES = [
+  ['found5', 'found5', 'new', 'both', 4201, 80, 8], ['found6', 'found6', 'new', 'both', 4201, 80, 8],
+  ['newold', 'new', 'old', 'both', 4401, 80, 8], ['elsewhere', 'new', 'old', 'elsewhere', 4501, 200, 20],
+  ['new-medium', 'new', 'medium', 'both', 4601, 80, 8], ['old-medium', 'old', 'medium', 'both', 4601, 80, 8],
+  ['new-money', 'new', 'money', 'both', 4602, 80, 8], ['old-money', 'old', 'money', 'both', 4602, 80, 8],
+  ['ironworks', 'new', 'old', 'ironworks', 4701, 40, 4], ['woodcutter', 'new', 'old', 'woodcutter', 4702, 40, 4],
+];
 const SEARCH = { group: 'both', seed: 4301, kingdoms: 12 };
 function bars() {
   const cmds = [];
@@ -17,7 +23,7 @@ function bars() {
   return jobs;
 }
 function parts(c) {
-  const jobs = c.step === 'bars' ? bars() : c.step === 'dev' ? c.jobs.map(j => j.map(s => s.split(' '))) : null;
+  const jobs = c.step === 'bars' ? bars() : c.step === 'dev' || c.step === 'step1' ? c.jobs.map(j => j.map(s => s.split(' '))) : null;
   if (!jobs || jobs.length > 6) throw new Error('unknown step, or more than 6 jobs');
   return jobs.map((run, i) => ({ name: c.step + '-' + i, run: run.map(a => a.map(String)) }));
 }
