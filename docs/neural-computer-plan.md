@@ -45,6 +45,20 @@ Workshop, where it is Hard as on the site (commit a207356, 2 players): that reci
 
 Both steps play only kingdoms **without** the pair Gardens + Workshop: with it the hybrid is live Hard, so it would be even by construction.
 The six out of `bench`'s nine: left out are the Gardens rush (needs that pair), pile-out and duchy-dance (0% and 3% against Hard, nothing to measure) and curse-war (a second Double Witch).
+**STEP 1 PASSED, read once** (run 53305753362, 2027-01-02, 0.12 job-hours; 13.0 of 40 used). **Stopped here: the auditor reads it before step 2.** Share of each strategy, %:
+
+| Strategy | against live Hard | against the hybrid | difference [95%] |
+|---|---|---|---|
+| Big Money | 13.8 | 10.3 | -3.5 [-6.7, -0.3] |
+| Double Witch | 45.5 | 36.4 | -9.1 [-14.4, -3.8] |
+| Big Smithy | 35.3 | 28.0 | -7.2 [-11.6, -2.9] |
+| Village/Smithy | 21.0 | 19.1 | -1.9 [-5.4, 1.7] |
+| Chapel + Laboratory | 27.8 | 22.1 | -5.6 [-10.6, -0.6] |
+| Militia | 27.4 | 25.0 | -2.4 [-7.5, 2.8] |
+| **average** | **28.4** | **23.5** | **-5.0 [-6.8, -3.1]** |
+
+So the net's gain is not only about beating Hard. Limits: these are fixed simple plans, not people; every kingdom holds the strategy's own cards; nothing is timed on a phone; 2 players only.
+
 **If 1 fails:** one training round, about 6 job-hours, without those kingdoms and with the standard strategies as half of the rivals; then 1 again on a new seed.
 **Stop and report after step 1: the auditor reads it.** At most 7 jobs at once over all Dominion lines. Verdict: `node tools/net/hybrid-verdict.js six <folder>`.
 
