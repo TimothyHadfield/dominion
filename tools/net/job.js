@@ -43,6 +43,17 @@ function self(c, four, out) {
     out.push({ name: 'test-holes', run: holes(net.replace(/:[^:]*$/, ''), 'both', t.seedBoth + r, t.both).concat(holes(net.replace(/:[^:]*$/, ''), 'rest', t.seedRest + r, t.rest)) });
   } else throw new Error('unknown step ' + c.step);
 }
+// The hybrid (docs/neural-computer-plan.md, "THE HYBRID"): kingdoms are per process, all without the pair Gardens + Workshop
+const HYBRID = { net: 'hybrid:tools/net/nets/round1.json:0.02', six: { kingdoms: 100, pairs: 2, seed: 1410 }, final: { jobs: 3, kingdoms: 100, pairs: 5, seed: 1404 } };
+function hybrid(c, four, out) {
+  if (c.step === 'hy-six') {
+    const h = HYBRID.six, n = h.kingdoms / CORES;
+    out.push({ name: 'six', run: [].concat(...['live', HYBRID.net].map((b, j) => four(q => ['arena.js', '--a', 'six', '--b', b, '--split', 'val', '--group', 'rest', '--seed', h.seed, '--from', q * n, '--to', (q + 1) * n, '--pairs', h.pairs, '--quiet', 1, '--out', 'out/six-' + j + '-' + q + '.json']))) });
+  } else if (c.step === 'hy-final') {
+    const h = HYBRID.final;
+    for (let j = 0; j < h.jobs; j++) out.push({ name: 'final-' + j, run: four(q => { const a = (j * CORES + q) * h.kingdoms; return ['arena.js', '--a', HYBRID.net, '--b', 'live', '--split', 'final', '--group', 'rest', '--seed', h.seed, '--from', a, '--to', a + h.kingdoms, '--pairs', h.pairs, '--quiet', 1, '--out', 'out/hf-' + j + '-' + q + '.json']; }) });
+  } else throw new Error('unknown step ' + c.step);
+}
 const T = 'tools/net/';
 function need(c, k) { if (c[k] == null || c[k] === '') throw new Error('net-run.json: this step needs "' + k + '"'); return c[k]; }
 function parts(c, size) {
@@ -71,7 +82,8 @@ function parts(c, size) {
     const d = Z.bench, r = q => ['--seed', d.seed, '--from', q * d.kingdoms, '--to', (q + 1) * d.kingdoms, '--pairs', d.pairs, '--quiet', 1];
     out.push({ name: 'bench-partners', run: four(q => ['arena.js', '--a', 'partners', '--b', 'hard', '--split', 'any'].concat(r(q), ['--out', 'out/p-' + q + '.json'])) });
     out.push({ name: 'bench-holes', run: four(q => ['holes.js', '--target', 'hard', '--split', 'val', '--seed', d.holeSeed, '--from', q * d.holeKingdoms, '--to', (q + 1) * d.holeKingdoms, '--tries', d.tries, '--pairs', d.holePairs, '--confirm', d.confirm]) });
-  } else self(c, four, out);
+  } else if (/^hy-/.test(c.step)) hybrid(c, four, out);
+  else self(c, four, out);
   return out.map(p => ({ name: p.name, run: p.run.map(a => a.map(String)) }));
 }
 // which files of the earlier run a step needs, and how many kingdoms the pooled result must have (0 = no verdict)
@@ -80,7 +92,7 @@ function info(c, size) {
   return { step: c.step, from: String(/train$/.test(c.step) ? c.dataRun : c.trainRun || ''), want: /train$/.test(c.step) ? 'data-*' : 'nets',
     merge: c.step === 'final' ? Z.final.jobs * CORES * Z.final.kingdoms : c.step === 'dev' ? CORES * Z.dev.kingdoms : c.step === 'bench' ? CORES * Z.bench.kingdoms : 0 };
 }
-module.exports = { parts, info, SIZE, SELF, CORES };
+module.exports = { parts, info, SIZE, SELF, HYBRID, CORES };
 
 if (require.main === module) {
   const c = JSON.parse(fs.readFileSync('.github/net-run.json', 'utf8')), size = c.tiny ? require('./tiny.js') : SIZE; // tiny = the rehearsal: the same steps, minutes instead of hours

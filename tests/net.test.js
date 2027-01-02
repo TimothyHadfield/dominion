@@ -193,4 +193,26 @@ t('interval counts kingdoms, not games; pooled results refuse a kingdom counted 
   const r = { a: 'x', b: 'hard', split: 'final', seed: 1, pairs: 2, look: 1, checked: 1, asked: 0, changed: 0, rows: [{ i: 0, pairs: 2, sum: 2 }, { i: 1, pairs: 2, sum: 1.9 }] };
   assert.strictEqual(merge([r])[0].passes, true); assert.throws(() => merge([r, r]), /twice/); assert.throws(() => merge([r], 3), /expected 3/);
 });
+t('live Hard: the files of a207356, the same plan as the frozen Hard except with Gardens and Workshop', () => {
+  const L = require(T0 + '/live.js'), blob = f => { const s = fs.readFileSync(T0 + '/live/' + f + '.js', 'utf8').replace(/\r\n/g, '\n'); return crypto.createHash('sha1').update('blob ' + Buffer.byteLength(s) + '\0' + s).digest('hex').slice(0, 12); };
+  assert.deepStrictEqual([blob('sim'), blob('strength-data')], ['2c8dd650274b', 'ff9d9d4e3a70']);
+  assert.ok(require(T0 + '/live/bots.js') === B && require(T0 + '/live/engine.js') === E);
+  for (let i = 0; i < 6; i++) { const k = K.grouped('rest', 'val', 9410, i); assert.deepStrictEqual(L.liveBot(k), P.hardBot(k)); }
+  for (let i = 0; i < 3; i++) { const k = K.grouped('both', 'val', 9410, i), b = L.liveBot(k); assert.strictEqual(b.id, 'gardens:Workshop'); assert.strictEqual(b.look, false); assert.notDeepStrictEqual(b.buy, P.hardBot(k).buy); }
+});
+t('the hybrid: whole games of live Hard with Gardens and Workshop, of the net everywhere else', () => {
+  const L = require(T0 + '/live.js'), net = require(T0 + '/net.js').load(T0 + '/nets/round1.json'), same = (k, a, b) => [1, 2, 3].filter(s => JSON.stringify(play(k, [a, P.hardBot(k)], s).result) === JSON.stringify(play(k, [b, P.hardBot(k)], s).result)).length;
+  const both = K.grouped('both', 'val', 9411, 0), rest = K.grouped('rest', 'val', 9411, 0), h = k => L.hybridBot(k, net, 0.02);
+  assert.strictEqual(same(both, h(both), L.liveBot(both)), 3); assert.ok(!h(both).decide); assert.ok(same(both, h(both), P.netBot(both, net, 0.02)) < 3);
+  assert.strictEqual(same(rest, h(rest), P.netBot(rest, net, 0.02)), 3); assert.ok(h(rest).decide); assert.ok(same(rest, h(rest), L.liveBot(rest)) < 3);
+});
+t('the hybrid\'s first bar: every kingdom once, against both the same ones; the verdict catches no difference and mixed-up kingdoms', () => {
+  const J = require(T0 + '/job.js'), { six } = require(T0 + '/hybrid-verdict.js'), { SIX, maker } = require(T0 + '/arena.js'), H = J.HYBRID.six, run = J.parts({ step: 'hy-six' })[0].run, arg = (a, n) => a[a.indexOf(n) + 1];
+  for (const b of ['live', J.HYBRID.net]) { const seen = []; for (const a of run.filter(x => arg(x, '--b') === b)) { assert.strictEqual(arg(a, '--seed'), String(H.seed)); for (let i = +arg(a, '--from'); i < +arg(a, '--to'); i++) seen.push(i); } assert.deepStrictEqual(seen.sort((x, y) => x - y), Array.from({ length: H.kingdoms }, (_, i) => i)); }
+  for (const id of SIX) for (let i = 0; i < 20; i++) { const k = K.grouped('rest', 'val', H.seed, i, maker(id).needs); assert.ok(maker(id).needs.every(c => k.includes(c)) && !(k.includes('Gardens') && k.includes('Workshop')) && K.splitOf(k) === 'val'); }
+  const fake = (b, shift, k0) => SIX.map(id => ({ a: id, b, split: 'val-rest', seed: H.seed, look: 1, pairs: H.pairs, checked: 1, asked: 0, changed: 0, rows: Array.from({ length: H.kingdoms }, (_, i) => ({ i, pairs: 2, sum: 0.6 + 0.3 * (i % 3) - shift * (i % 2 ? 0.2 : 0.1), k: k0 + i })) }));
+  assert.strictEqual(six(fake('live', 0, 'k').concat(fake(J.HYBRID.net, 0, 'k')), H).pass, false); assert.strictEqual(six(fake('live', 0, 'k').concat(fake(J.HYBRID.net, 1, 'k')), H).pass, true); assert.strictEqual(six(fake('live', 0, 'k').concat(fake(J.HYBRID.net, -1, 'k')), H).pass, false);
+  assert.throws(() => six(fake('live', 0, 'k').concat(fake(J.HYBRID.net, 1, 'q')), H), /same kingdoms/); assert.throws(() => six(fake('live', 0, 'k'), H), /0 results/);
+  assert.strictEqual(J.parts({ step: 'hy-final' }).length, 3);
+});
 console.log(passed + ' passed');

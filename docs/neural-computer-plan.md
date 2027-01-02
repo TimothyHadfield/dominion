@@ -29,6 +29,25 @@ target), against the partners, against the fixed Hard, its speed on a phone, and
 Written before `final` was read, for explanation only (it can't change pass or fail): also split the final kingdoms into those with both Gardens and
 Workshop and the rest, because frozen Hard has a known hole in the first group and the net may be earning part of its share there.
 
+## THE HYBRID (ordered 2027-01-02 after the auditor read round 1). Bars, seeds and sizes written and committed before its first game
+**No round 2 as designed, and no more training on Gardens + Workshop.** The hybrid (`tools/net/live.js`) is the round-1 net everywhere except in kingdoms with both Gardens and
+Workshop, where it is Hard as on the site (commit a207356, 2 players): that recipe got 93% against the net in the auditor's probe. Elsewhere live Hard is the same computer as the frozen one.
+
+**Exception, not a pass:** in Gardens + Workshop kingdoms the strongest known counter-plan gets 57.3% against live Hard (`docs/gardens-hole.md` on main), so the hybrid breaks the rule
+"no plan above 55%" there. The auditor accepted that as an exception. Never report it as passed.
+
+**Why the first bar:** the net may only have learned to beat Hard. In small probes standard strategies averaged about 30% against the net and 32% against Hard.
+
+| Step (`.github/net-run.json`) | What | Passes when |
+|---|---|---|
+| 1. `{"step":"hy-six"}`, seed 1410, 1 job, under 1 job-hour | Big Money, Double Witch, Big Smithy, Village/Smithy, Chapel + Laboratory, Militia: each against live Hard and against the hybrid, 400 games a pairing (100 val kingdoms × 2 pairs), the same kingdoms and shuffles for both | averaged over the six with equal weight, hybrid minus Hard is below 0 with its whole 95% interval (paired by kingdom) |
+| 2. only if 1 passes: `{"step":"hy-final"}`, seed 1404, 3 jobs | the hybrid against live Hard, 1,200 final kingdoms × 5 pairs, one read | lower bound above 50% |
+
+Both steps play only kingdoms **without** the pair Gardens + Workshop: with it the hybrid is live Hard, so it would be even by construction.
+The six out of `bench`'s nine: left out are the Gardens rush (needs that pair), pile-out and duchy-dance (0% and 3% against Hard, nothing to measure) and curse-war (a second Double Witch).
+**If 1 fails:** one training round, about 6 job-hours, without those kingdoms and with the standard strategies as half of the rivals; then 1 again on a new seed.
+**Stop and report after step 1: the auditor reads it.** At most 7 jobs at once over all Dominion lines. Verdict: `node tools/net/hybrid-verdict.js six <folder>`.
+
 ## SELF-PLAY ROUND 1: RESULT (2027-01-02, run 53300420570, each number read once). STOPPED HERE: the auditor reads this before round 2
 | Test (val kingdoms, whole games, look-ahead on, margin 0.02) | Result |
 |---|---|
