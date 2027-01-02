@@ -1,0 +1,1 @@
+{"step":"dev","jobs":[["manyduel.js --np 3 --seed 7901 --start old","manyduel.js --np 3 --seed 7902 --start new","manyduel.js --np 4 --seed 7903 --start old","manyduel.js --np 4 --seed 7904 --start new"]]}
