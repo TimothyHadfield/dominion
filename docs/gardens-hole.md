@@ -96,6 +96,14 @@ Added 2027-01-02, before any bar was played (bars 1 to 6 are unchanged):
 
 9. "1 Workshop, then Gardens" vs new on 80 `both` kingdoms × 10 pairs, seed 4203: same bar as bar 1 (the auditor's probe found this plan beats the trained net).
 
+**Bar 10, asked for by the lead on 2027-01-02, written and committed before the counted run 53285989160 was read:** Hard must not get clearly worse with 3 or 4 players.
+Whole Hard with its look-ahead, `both` kingdoms, 3 shuffles each played once from every seat (`tools/gardens/many.js`, step `{"step":"many"}`).
+- Bar: one Hard among Mediums, new and old in the same seats and shuffles, 200 kingdoms, seeds 4803 (3 players) and 4804 (4 players). New minus old, per kingdom:
+  lower bound above -2 points, for each number of players.
+- Reported with it: found5, found6 and "1 Workshop, then Gardens", each alone among old Hards and among new Hards, 80 kingdoms, seeds 4813 and 4814.
+- **What follows, per number of players:** bar passed: the new recipe stays. Bar failed, and none of the three plans beats old Hards there (lower bound above the even
+  share, 33.3% or 25%): old behaviour there, the new recipe stays with fewer players. Bar failed, and one of them does: report to the lead with the numbers.
+
 Reported without a bar: the strongest counter-plan known from the recipe search (`field.json` M12stress4) vs new, seed 4204. It was searched for against this
 very recipe and wins about 58% without look-ahead, so it is expected to stay above 50%.
 

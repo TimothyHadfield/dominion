@@ -14,6 +14,13 @@ const MATCHES = [
   ['ironworks', 'new', 'old', 'ironworks', 4701, 40, 4], ['woodcutter', 'new', 'old', 'woodcutter', 4702, 40, 4],
 ];
 const SEARCH = { group: 'both', seed: 4301, kingdoms: 12 };
+// bar 10, 3 and 4 players (the number of players is added to the seed); 3 shuffles, each once from every seat
+const MANY = { medium: 200, attack: 80, seedMedium: 4800, seedAttack: 4810 };
+function many() {
+  const cmds = [], add = (me, them, np, seed, n, by) => { for (let q = 0; q < n; q += by) cmds.push(['many.js', '--me', me, '--them', them, '--np', np, '--seed', seed + np, '--from', q, '--to', q + by, '--shuffles', 3, '--out', 'out/' + ['many', me, them, np, q].join('-') + '.json']); };
+  for (const np of [4, 3]) { for (const h of ['new', 'old']) add(h, 'medium', np, MANY.seedMedium, MANY.medium, 20); for (const x of ['found5', 'found6', 'one']) for (const h of ['old', 'new']) add(x, h, np, MANY.seedAttack, MANY.attack, 20); }
+  const jobs = Array.from({ length: 6 }, () => []); cmds.forEach((c, i) => jobs[i % 6].push(c)); return jobs;
+}
 function bars() {
   const cmds = [];
   for (const [name, a, b, group, seed, n, by] of MATCHES) for (let q = 0; q < by; q++)
@@ -24,11 +31,11 @@ function bars() {
   return jobs;
 }
 function parts(c) {
-  const jobs = c.step === 'bars' ? bars() : c.step === 'dev' || c.step === 'step1' ? c.jobs.map(j => j.map(s => s.split(' '))) : null;
+  const jobs = c.step === 'bars' ? bars() : c.step === 'many' ? many() : c.step === 'dev' || c.step === 'step1' ? c.jobs.map(j => j.map(s => s.split(' '))) : null;
   if (!jobs || jobs.length > 6) throw new Error('unknown step, or more than 6 jobs');
   return jobs.map((run, i) => ({ name: c.step + '-' + i, run: run.map(a => a.map(String)) }));
 }
-module.exports = { bars, parts, MATCHES, SEARCH };
+module.exports = { MANY, many, bars, parts, MATCHES, SEARCH };
 if (require.main === module) {
   const c = JSON.parse(fs.readFileSync('.github/gardens-run.json', 'utf8')), ps = parts(c);
   if (process.argv[2] === 'plan') console.log('step=' + c.step + '\nparts=' + JSON.stringify(ps.map((p, i) => ({ i, name: p.name }))));
