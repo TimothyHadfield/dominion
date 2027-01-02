@@ -53,6 +53,10 @@ Inputs, size and margin (0.02) as in the pilot. Dropped: the shuffled, no-derive
 | the next counted final, only after the last round and the auditor's go | `final` kingdoms | 1404 |
 
 **G** = the largest whole number up to 24 that keeps the eight data jobs at 11 job-hours or less by the price job's measured time.
+**Priced** (run 53286967217, 3.8 minutes for the job): 108 ms of processor time a position, 13.2 positions and 1.44 s a game in each of 4 processes. So G = 24, and the eight data jobs
+take about 5 job-hours (reasoned from that), about 600,000 positions.
+**Changed before the data step:** in the price job only 11 of 512 games met a saved plan, because few kingdoms have Gardens and Workshop. So every 4th training kingdom has both
+(`--both 4`). Kingdoms for validation, tests and the final stay as drawn.
 **Stop** if a round's lower bound against the previous net is 50% or less; if after round 2 any plan still beats the net above 55% with a lower bound above 50%; or at 40 job-hours in all.
 "Beats the net" = above 55% on the replay with its lower bound above 50%.
 

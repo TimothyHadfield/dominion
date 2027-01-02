@@ -18,7 +18,7 @@ const SELF = {
   nets: 'tools/net/nets/round', margin: 0.02,
   holes: { both: 3, rest: 6, seedBoth: 1701, seedRest: 1801, tries: 40, pairs: 10, confirm: 100 }, // before round 1: 12 + 24 kingdoms
   price: { kingdoms: 8, games: 16, seed: 1000 },
-  data: { jobs: 8, kingdoms: 60, seed: 1100, minutes: 150 }, val: { kingdoms: 15, games: 8, seed: 1200 },
+  data: { jobs: 8, kingdoms: 60, both: 4, seed: 1100, minutes: 150 }, val: { kingdoms: 15, games: 8, seed: 1200 },
   train: { epochs: 10, lr: 0.0005, h1: 256, h2: 128 },
   test: { prev: 100, hard: 50, pairs: 5, saved: 5, seedPrev: 1310, seedHard: 1320, seedSaved: 1330, both: 2, rest: 2, seedBoth: 1340, seedRest: 1350 },
 };
@@ -31,7 +31,7 @@ function self(c, four, out) {
   else if (c.step === 'sp-price') out.push({ name: 'data-price', run: four(q => play('train', SELF.price.seed, q * SELF.price.kingdoms, SELF.price.kingdoms, SELF.price.games, 'p-' + q)) });
   else if (c.step === 'sp-data') {
     const d = SELF.data, g = need(c, 'games');
-    for (let j = 0; j < d.jobs; j++) out.push({ name: 'data-self-' + j, run: four(q => play('train', d.seed, (j * CORES + q) * d.kingdoms, d.kingdoms, g, 's-' + j + '-' + q)) });
+    for (let j = 0; j < d.jobs; j++) out.push({ name: 'data-self-' + j, run: four(q => play('train', d.seed, (j * CORES + q) * d.kingdoms, d.kingdoms, g, 's-' + j + '-' + q).concat(['--both', d.both])) });
     out.push({ name: 'data-val', run: four(q => play('val', SELF.val.seed, q * SELF.val.kingdoms, SELF.val.kingdoms, SELF.val.games, 'v-' + q)) });
   } else if (c.step === 'sp-train') {
     need(c, 'dataRun');

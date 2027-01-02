@@ -53,12 +53,12 @@ function gameRecords(kingdom, kn, seed, net, o) {
   recs.forEach((list, i) => { for (const b of list) b[X.SIZE + X.ACTS + 1] = w.indexOf(i) >= 0 ? 2 / w.length : 0; });
   return { recs: recs[0].concat(recs[1]), kind };
 }
-const DEFAULTS = { k: 10, eps: 0.1, wildGames: 0.1, label: 0.5, margin: 0.02, tries: 7 };
+const DEFAULTS = { k: 10, eps: 0.1, wildGames: 0.1, label: 0.5, margin: 0.02, tries: 7, both: 0 }; // both: n = every n-th kingdom has Gardens and Workshop
 function make(net, split, seed, from, to, games, o, onRecs, stop) {
   o = Object.assign({}, DEFAULTS, o); const out = { records: 0, kingdoms: 0, rivals: {} };
   for (let i = from; i < to; i++) {
     if (stop && stop()) break;
-    const k = K.kingdom(split, seed, i);
+    const k = o.both && i % o.both === o.both - 1 ? K.grouped('both', split, seed, i) : K.kingdom(split, seed, i);
     for (let j = 0; j < games; j++) {
       const g = gameRecords(k, i, (Math.imul(seed + 17, 2654435761) ^ Math.imul(i * 1009 + j + 1, 1597334677)) >>> 0, net, o);
       out.records += g.recs.length; out.rivals[g.kind] = (out.rivals[g.kind] || 0) + 1; onRecs(g.recs);

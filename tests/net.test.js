@@ -133,6 +133,8 @@ t('self-play data: the same twice, all four kinds of rival, labels for the plan\
   const [a, r] = get(), [b] = get(); assert.ok(a.equals(b)); assert.ok(r.rivals.net > r.rivals.hard && r.rivals.hard > 0 && r.rivals.money > 0, JSON.stringify(r.rivals));
   const G = ['Gardens', 'Workshop'].concat(KS[0].filter(c => c !== 'Workshop').slice(0, 8)), kinds = new Set(); for (let i = 0; i < 40; i++) kinds.add(SP.gameRecords(G, 1, i * 7 + 1, net, Object.assign({}, SP.DEFAULTS, { k: 1, label: 0 })).kind); assert.ok(kinds.has('saved'), 'never met a saved plan');
   for (let o = 0; o < a.length; o += D.REC) { const L = a.subarray(o + X.SIZE, o + X.SIZE + X.ACTS), t = L.filter(q => q !== 255).length; assert.ok(t >= 2 && t <= 7); assert.ok(L[a[o + X.SIZE + X.ACTS]] !== 255); }
+  const seen = []; const spy = Object.assign({}, SP.DEFAULTS, { k: 1, label: 0, both: 2 }), old = K.grouped; K.grouped = (...q) => { const k = old(...q); seen.push(k); return k; };
+  try { SP.make(net, 'train', 31, 0, 4, 1, spy, () => {}); } finally { K.grouped = old; } assert.strictEqual(seen.length, 2); for (const k of seen) assert.ok(k.includes('Gardens') && k.includes('Workshop') && K.splitOf(k) === 'train');
   return r.records + ' positions, rivals ' + JSON.stringify(r.rivals);
 });
 t('training can go on from a net: before the first step it answers exactly as that net', () => {
