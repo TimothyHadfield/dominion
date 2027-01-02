@@ -49,6 +49,10 @@ The six out of `bench`'s nine: left out are the Gardens rush (needs that pair), 
 **3. Harder plan search** `{"step":"hy-holes"}`, seed 1851, 3 jobs: 24 new val kingdoms without the pair, 160 changes each (40 before), starting from Hard's finalists, all partners, the six standard
 strategies and every saved plan that fits; the best find replayed on 100 new pairs. **Passes when no find is above 55% with its lower bound above 50%.** Read once.
 
+**STEP 3, THE HARDER PLAN SEARCH: PASSED by its bar, read once, with one kingdom open** (run 53306945436, 2027-01-02, 2.27 job-hours; 15.8 of 40 used). 24 kingdoms: no find is above 55% with its
+lower bound above 50%. **The worst is 55.5% [48.4, 62.6]** (kingdom 9: Throne Room, Smithy, Artisan, Bureaucrat, Militia, Gardens, Harbinger, Chapel, Library, Vassal; a Library + Vassal plan that also
+buys Gardens late). 200 games can't say whether that one is a real hole: it is not shown to be one, and not ruled out. It is the only one above 50%; next 47.0% [39.9, 54.1], then 35.8% and lower, average 23.1%.
+
 **STEP 2, THE COUNTED FINAL: PASSED, read once** (run 53306937320, 2027-01-02, 0.48 job-hours; 13.5 of 40 used). **The hybrid beats live Hard 60.6% [59.8, 61.5]**, 12,000 games on
 1,200 held-out kingdoms without the pair Gardens + Workshop, seed 1404, draws count half; 828,394 answers checked, 0 illegal. With the pair it is Hard itself (even by construction); about 1 random
 kingdom in 7 has it, so over all kingdoms about 59% (reasoned, not measured). The page for it: branch `expert-level`, `docs/expert-level.md` there.
