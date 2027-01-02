@@ -494,6 +494,13 @@
   // If it can't be loaded or breaks (js/expert.js has tried twice), the game waits and says so. From then on, and while it is
   // slow to load, leaving is nobody's loss (game.down, saved with the game, gone with its next answer).
   let exRun = null, exFail = null;
+  // The Expert's news redraws the table at any moment: never under a finger, or the tap is lost (as js/online.js does for room news)
+  const press = { down: false, due: false, timer: null };
+  const letGo = ms => { clearTimeout(press.timer); press.timer = setTimeout(() => { press.down = false; if (press.due) redraw(); }, ms); };
+  function redraw() { press.due = press.down; if (!press.down && ui.tab === 'play') renderPlay(); }
+  window.addEventListener('pointerdown', () => { press.down = true; letGo(3000); }, true);
+  window.addEventListener('pointerup', () => { if (press.down) letGo(400); }, true); // (the click comes after it)
+  ['click', 'pointercancel'].forEach(t => window.addEventListener(t, () => { if (press.down) letGo(0); }, true));
   const expertWaits = () => { const g = store.game; if (!EX || !table || table.online || !g || g.level !== 'expert') return false; const l = DomEngine.materialize(table.state); return !l.over && !!l.pending && l.pending.player !== ME; };
   const expertDown = () => !!(store.game && store.game.down && expertWaits());
   const expertFailed = () => !!(exFail && table && exFail === table.state && expertWaits());
@@ -506,7 +513,7 @@
       if (!mine()) { clearInterval(tick); return; }
       if (document.hidden) return;
       seen += 100;
-      if (seen === 300 && ui.tab === 'play') renderPlay(); // "Waiting for Expert…", only when it isn't done at once
+      if (seen === 300) redraw(); // "Waiting for Expert…", only when it isn't done at once
       if (!g.down && seen >= (EX.ready() ? 4000 : 1500)) { g.down = true; save(); }
     }, 100);
     (async () => {
@@ -522,15 +529,13 @@
       settled(g, tb);
     })().catch(() => {
       if (!mine()) return;
-      exRun = null; exFail = tb.state; g.down = true; g.state = tb.state; save(); resetSel();
-      if (ui.tab === 'play') renderPlay();
+      exRun = null; exFail = tb.state; g.down = true; g.state = tb.state; save(); resetSel(); redraw();
     }).then(() => clearInterval(tick));
   }
   function settled(g, tb) { // the Expert is done: my move, or the end
     g.state = tb.state; g.undo = [];
     if (tb.view(ME).over && !g.finished) { g.finished = true; store.last = { state: tb.state }; recordGame(); }
-    save(); resetSel();
-    if (ui.tab === 'play') renderPlay();
+    save(); resetSel(); redraw();
   }
   /** Start against the Expert: its files and the plan for this kingdom first, like the Daily. Nothing has begun until both are there. */
   function startExpert() {

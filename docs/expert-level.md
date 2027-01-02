@@ -35,6 +35,16 @@ least 2 points of winning chance more. **In kingdoms with both Gardens and Works
 | any way out while it can't load | no loss |
 | without internet | a whole game |
 
+## Time (GitHub run 53308592544, `tests/expert-time.mjs`: every question of 13 games, endgames included, 451 decisions, all answers right)
+| Browser | 95% are under | slowest | loading the files |
+|---|---|---|---|
+| Safari's engine | 29 ms | 78 ms | 31 ms |
+| Chrome | 24 ms | 60 ms | 31 ms |
+| Safari's engine, held to a quarter of one processor | 199 ms | **1,196 ms** | 490 ms |
+| Chrome, held to a quarter of one processor | 102 ms | **400 ms** | 197 ms |
+
+The slowest are Hard's own endgame look-ahead, not the network. A fixed loop took about 11 times as long in the slowed Safari, so that row is stricter than a quarter.
+
 ## Tests
 `node tests/expert.test.js` (files, messages, failures) · `node tools/expert-faults.js` (breaks the files in one place at a time; each must be noticed) · `node tests/expert-ui.mjs` (the real page,
 iPhone and laptop size) · `node tests/expert-time.mjs`. On GitHub: push to `expert-check/<name>`.

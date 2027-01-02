@@ -16,10 +16,12 @@ const pw = createRequire(join(homedir(), '.claude/tools/package.json'))('playwri
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = process.env.ROOT || join(HERE, '..'), shots = process.argv[2];
 const E = require('../js/engine.js'), X = require('../js/expert.js'), brain = require('../js/expert-brain.js'), net = new brain.Net(JSON.parse(readFileSync(join(HERE, '../data/expert-net.json'), 'utf8')));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const seen = [];   // the last files asked for
 let down = false, broken = '';   // broken: '' | 'worker' (500) | 'net' (500) | 'hang' (the net never comes)
 const server = createServer(async (q, r) => {
   if (down) return q.socket.destroy();
   let p = decodeURIComponent(q.url.split('?')[0]).replace(/^\/game/, ''); if (p.endsWith('/')) p += 'index.html';
+  seen.push((broken || 'fine') + ' ' + p);
   if (broken === 'worker' && p.includes('expert-worker') || broken === 'net' && p.includes('expert-net')) { r.writeHead(500); return r.end(); }
   if (broken === 'hang' && p.includes('expert-net')) return;
   try { const d = await readFile(join(ROOT, p)); r.writeHead(200, { 'Content-Type': TYPES[extname(p)] || 'application/octet-stream', 'Last-Modified': 'Sat, 02 Jan 2027 12:00:00 GMT' }); r.end(d); } catch (e) { r.writeHead(404); r.end(); }
@@ -49,12 +51,15 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   down = false; broken = '';
   const b = await pw[engine].launch(), errs = []; let c, p;
   const t = s => `${name}: ${s}`, shot = async n => { if (shots) { await p.waitForTimeout(350); await p.screenshot({ path: join(shots, `expert-${n}-${name}.png`) }); } };
-  const until = (f, a) => p.waitForFunction(f, a, { timeout: 60000, polling: 50 });
+  const until = (f, a) => p.waitForFunction(f, a, { timeout: 60000, polling: 50 }).catch(async e => {   // gave up: say what the page looked like
+    console.log('FAIL ' + name + ': waited 60 s', JSON.stringify(await p.evaluate(() => ({ asked: window.__asked.length, made: window.__made, killed: window.__killed, hidden: document.hidden, ready: DomExpert.ready(), buttons: [...document.querySelectorAll('#v-play [data-btn]')].map(x => x.dataset.btn).join(), line: (document.querySelector('.info .p1') || {}).textContent, boxes: document.querySelectorAll('[data-c]').length, actions: DomApp.table && DomApp.table.state.actions.length, down: DomApp.store.game && DomApp.store.game.down })).catch(x => String(x))), JSON.stringify(seen.slice(-12)));
+    await shot('stuck'); throw e;
+  });
   const booted = () => until(() => window.DomApp && document.querySelector('#v-play').children.length);
   const open = async settings => {   // a new visitor
     broken = ''; down = false; if (c) await c.close(); c = await b.newContext({ viewport: { width, height }, hasTouch: name === 'phone' }); p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.setDefaultTimeout(30000);
     await c.addInitScript(spy);
-    await c.addInitScript(s => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('coach-offer:dominion-first', '1'); localStorage.setItem('game-pwa:offer', 'x'); localStorage.setItem('dominion:v1', s); } } catch (e) { /* blocked */ } },
+    await c.addInitScript(s => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('coach-offer:dominion-first-game', '1'); localStorage.setItem('game-pwa:offer', 'x'); localStorage.setItem('dominion:v1', s); } } catch (e) { /* blocked */ } },
       JSON.stringify({ v: 1, settings: Object.assign({ edition: 2, cards: 'base', odds: true, hints: true, confirmEnd: false, opps: 1, level: 'expert' }, settings), kingdom: KINGDOM, plans: {}, game: null, last: null }));
     await p.goto(URL_ + '#play'); await booted(); await shut();
   };
@@ -74,7 +79,7 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   // 1. the choice
   await open();
   ok(t('Expert is there and chosen, no worker before it is needed'), await seg() === 'easy medium hard expert*' && (await st()).made === 0, await seg());
-  const fits = () => p.evaluate(() => ({ page: document.documentElement.scrollWidth <= innerWidth, cut: [...document.querySelectorAll('[data-set="level"] button, [data-set="level"] small')].filter(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map(x => x.textContent), deal: document.querySelector('[data-start]').getBoundingClientRect().bottom <= innerHeight, spill: [...document.querySelectorAll('[data-set="level"] button')].filter(x => { const r = document.createRange(); r.selectNodeContents(x); const q = r.getBoundingClientRect(), k = x.getBoundingClientRect(); return q.left < k.left || q.right > k.right; }).map(x => x.textContent) }));
+  const fits = () => p.evaluate(() => ({ page: document.documentElement.scrollWidth <= innerWidth, cut: [...document.querySelectorAll('[data-set="level"] button, [data-set="level"] small')].filter(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map(x => x.textContent), deal: document.querySelector('[data-start]').getBoundingClientRect().bottom <= innerHeight, spill: [...document.querySelectorAll('[data-set="level"] button')].filter(x => { const r = document.createRange(); r.selectNodeContents(x); const q = r.getBoundingClientRect(), k = x.getBoundingClientRect(); return q.left < k.left || q.right > k.right || k.right > x.closest('.panel').getBoundingClientRect().right - 5; }).map(x => x.textContent) }));
   let f = await fits(); ok(t('the row fits, Deal is on screen'), f.page && f.deal && !f.cut.length && !f.spill.length, f); await shot('setup');
   if (name === 'phone') { await p.setViewportSize({ width: 320, height: 568 }); await p.waitForTimeout(200); f = await fits(); ok('320 wide: the row fits', f.page && !f.cut.length && !f.spill.length, f); await shot('setup-320'); await p.setViewportSize({ width, height }); await p.waitForTimeout(200); }
   await p.click('[data-set="opps"] [data-v="2"]'); const two = await seg(); await shot('off'); await p.click('[data-set="opps"] [data-v="1"]'); const one = await seg();
@@ -99,12 +104,14 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
 
   // 3. while it thinks (answers held back)
   const hold = async ms => { await mine(); await p.evaluate(ms => { window.__slow = ms; }, ms); await turn(); await p.waitForTimeout(450); return st(); };
-  let a = await hold(1500); await shot('waiting'); await p.evaluate(() => { DomApp.act(null); DomApp.act(-1); DomApp.undo(); }); z = await st();
+  let a = await hold(3000); await shot('waiting'); await p.evaluate(() => { DomApp.act(null); DomApp.act(-1); DomApp.undo(); }); z = await st();
   ok(t('it says it waits; my taps meanwhile do nothing'), /Waiting for Expert/.test(a.line) && !a.mine && z.n === a.n, { line: a.line });
   await p.evaluate(() => { location.hash = '#settings'; document.querySelector('[data-tab="settings"]').click(); window.__slow = 50; }); await mine(); const tab = await p.evaluate(() => DomApp.ui.tab); await p.evaluate(() => document.querySelector('[data-tab="play"]').click()); z = await st();
   ok(t('another tab meanwhile: its turn is there on the way back, and I am not pulled back'), tab === 'settings' && z.mine && z.n > a.n, { tab });
-  a = await hold(1500); await p.reload(); await booted(); await shut(); await mine(); z = await st(); ok(t('reload while it thinks: it goes on'), z.n > a.n && z.mine);
-  a = await hold(2500); const before3 = await losses(); await quit(); await p.click('[data-set="level"] [data-v="easy"]'); await deal(); const n0 = (await st()).n; await p.waitForTimeout(2800); z = await st();
+  a = await hold(3000); { const q = await p.locator('[data-btn="quit"]').boundingBox(); await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.mouse.down(); await until(n => DomApp.table.state.actions.length > n, a.n); await p.waitForTimeout(400); const held = (await st()).line; await p.mouse.up(); await p.waitForTimeout(300); const asked = await p.evaluate(() => !!document.querySelector('[data-c="yes"]')), line = (await st()).line; await p.evaluate(() => { const x = document.querySelector('[data-c]:not([data-c="yes"])'); if (x) x.click(); });
+    ok(t('its answer lands while my finger is on a button: the tap counts, then the screen changes'), asked && /Waiting/.test(held) && !/Waiting/.test(line), { asked, held, line }); }
+  a = await hold(3000); await p.reload(); await booted(); await shut(); await mine(); z = await st(); ok(t('reload while it thinks: it goes on'), z.n > a.n && z.mine);
+  a = await hold(8000); const before3 = await losses(); await quit(); await p.click('[data-set="level"] [data-v="easy"]'); await deal(); const n0 = (await st()).n; await p.waitForTimeout(8300); z = await st();
   ok(t('quitting while it thinks: the old answer never lands in the next game; a game it could play counts as left'), z.n === n0 && z.level === 'easy' && z.killed > a.killed, { n0, n: z.n, before3, after: await losses() });
 
   // 4. it can't load. Before a game: nothing has begun
@@ -120,7 +127,8 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   }
   { const q = await inGame('net', true); await turn(); await until(() => document.querySelector('[data-btn="exagain"]')); broken = ''; await p.click('[data-btn="exagain"]'); await mine(); z = await st(); ok(t('Try again goes on with the same game, which counts again'), z.mine && !z.down && await p.evaluate(() => Profile.isChallenge('g'))); }
   { const q = await inGame('hang', true); await turn(); await p.waitForTimeout(2300); z = await st(); ok(t('slow to load: leaving is free from 1.5 s on'), z.down && /Waiting for Expert/.test(z.line), z); const text = await quit(), l = await losses(); ok(t('leaving while it loads: no loss'), /no loss/.test(text) && l.losses === q.l.losses && !l.open, { text, l }); }
-  { const q = await inGame('net', true); await turn(); await until(() => document.querySelector('[data-btn="exagain"]')); await p.reload(); await booted(); await shut(); await until(() => document.querySelector('[data-btn="exagain"]')); let l = await losses(); const r1 = l.losses === q.l.losses; await p.evaluate(() => document.querySelector('[data-tab="settings"]').click()); await p.click('[data-reset]'); await p.click('[data-c="yes"]'); await p.waitForTimeout(800); await booted(); l = await losses(); ok(t('closing and coming back, then Reset: no loss'), r1 && l.losses === q.l.losses && l.log === q.l.log && !l.open && !(await st()).game, { was: q.l, l }); }
+  { const q = await inGame('net', true); await turn(); await until(() => document.querySelector('[data-btn="exagain"]')); await p.reload(); await booted(); await shut(); await until(() => document.querySelector('[data-btn="exagain"]')); let l = await losses(); const r1 = l.losses === q.l.losses; await p.evaluate(() => document.querySelector('[data-tab="settings"]').click()); await p.click('[data-reset]'); await p.click('[data-c="yes"]'); await p.waitForTimeout(800); await until(() => window.DomApp); l = await losses();   // (it comes back on Settings)
+ ok(t('closing and coming back, then Reset: no loss'), r1 && l.losses === q.l.losses && l.log === q.l.log && !l.open && !(await st()).game, { was: q.l, l }); }
   { const q = await inGame('net', true); await p.click('[data-btn="quit"]'); await p.waitForSelector('.pf-dlg'); const l = await losses(); ok(t('on my own turn, with nothing wrong yet, a challenge game still asks as always'), l.open); void q; }
   // hidden page: the clock for "slow" stands still
   { await inGame('hang', false); await p.evaluate(() => { window.__hid = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hid }); }); await turn(); await p.waitForTimeout(2300); a = await st(); await p.evaluate(() => { window.__hid = false; }); await p.waitForTimeout(2300); z = await st(); ok(t('only time in sight counts'), !a.down && z.down, { hidden: a.down, seen: z.down }); }
