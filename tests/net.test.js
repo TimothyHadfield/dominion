@@ -213,6 +213,6 @@ t('the hybrid\'s first bar: every kingdom once, against both the same ones; the 
   const fake = (b, shift, k0) => SIX.map(id => ({ a: id, b, split: 'val-rest', seed: H.seed, look: 1, pairs: H.pairs, checked: 1, asked: 0, changed: 0, rows: Array.from({ length: H.kingdoms }, (_, i) => ({ i, pairs: 2, sum: 0.6 + 0.3 * (i % 3) - shift * (i % 2 ? 0.2 : 0.1), k: k0 + i })) }));
   assert.strictEqual(six(fake('live', 0, 'k').concat(fake(J.HYBRID.net, 0, 'k')), H).pass, false); assert.strictEqual(six(fake('live', 0, 'k').concat(fake(J.HYBRID.net, 1, 'k')), H).pass, true); assert.strictEqual(six(fake('live', 0, 'k').concat(fake(J.HYBRID.net, -1, 'k')), H).pass, false);
   assert.throws(() => six(fake('live', 0, 'k').concat(fake(J.HYBRID.net, 1, 'q')), H), /same kingdoms/); assert.throws(() => six(fake('live', 0, 'k'), H), /0 results/);
-  assert.strictEqual(J.parts({ step: 'hy-final' }).length, 3);
+  for (const [step, n] of [['hy-final', 1200], ['hy-holes', 24]]) { const ps = J.parts({ step }), seen = []; assert.strictEqual(ps.length, 3); for (const a of [].concat(...ps.map(p => p.run))) { assert.strictEqual(arg(a, '--group'), 'rest'); for (let i = +arg(a, '--from'); i < +arg(a, '--to'); i++) seen.push(i); } assert.deepStrictEqual(seen.sort((x, y) => x - y), Array.from({ length: n }, (_, i) => i)); }
 });
 console.log(passed + ' passed');

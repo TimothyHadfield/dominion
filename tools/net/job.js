@@ -44,11 +44,14 @@ function self(c, four, out) {
   } else throw new Error('unknown step ' + c.step);
 }
 // The hybrid (docs/neural-computer-plan.md, "THE HYBRID"): kingdoms are per process, all without the pair Gardens + Workshop
-const HYBRID = { net: 'hybrid:tools/net/nets/round1.json:0.02', six: { kingdoms: 100, pairs: 2, seed: 1410 }, final: { jobs: 3, kingdoms: 100, pairs: 5, seed: 1404 } };
+const HYBRID = { net: 'hybrid:tools/net/nets/round1.json:0.02', six: { kingdoms: 100, pairs: 2, seed: 1410 }, final: { jobs: 3, kingdoms: 100, pairs: 5, seed: 1404 }, holes: { jobs: 3, kingdoms: 2, tries: 160, pairs: 10, confirm: 100, seed: 1851 } };
 function hybrid(c, four, out) {
   if (c.step === 'hy-six') {
     const h = HYBRID.six, n = h.kingdoms / CORES;
     out.push({ name: 'six', run: [].concat(...['live', HYBRID.net].map((b, j) => four(q => ['arena.js', '--a', 'six', '--b', b, '--split', 'val', '--group', 'rest', '--seed', h.seed, '--from', q * n, '--to', (q + 1) * n, '--pairs', h.pairs, '--quiet', 1, '--out', 'out/six-' + j + '-' + q + '.json']))) });
+  } else if (c.step === 'hy-holes') {
+    const h = HYBRID.holes;
+    for (let j = 0; j < h.jobs; j++) out.push({ name: 'holes-' + j, run: four(q => { const a = (j * CORES + q) * h.kingdoms; return ['holes.js', '--target', HYBRID.net, '--split', 'val', '--group', 'rest', '--seed', h.seed, '--from', a, '--to', a + h.kingdoms, '--tries', h.tries, '--pairs', h.pairs, '--confirm', h.confirm, '--saved', 1, '--six', 1, '--out', 'out/hh-' + j + '-' + q + '.json']; }) });
   } else if (c.step === 'hy-final') {
     const h = HYBRID.final;
     for (let j = 0; j < h.jobs; j++) out.push({ name: 'final-' + j, run: four(q => { const a = (j * CORES + q) * h.kingdoms; return ['arena.js', '--a', HYBRID.net, '--b', 'live', '--split', 'final', '--group', 'rest', '--seed', h.seed, '--from', a, '--to', a + h.kingdoms, '--pairs', h.pairs, '--quiet', 1, '--out', 'out/hf-' + j + '-' + q + '.json']; }) });

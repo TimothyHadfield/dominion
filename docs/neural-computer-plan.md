@@ -45,7 +45,11 @@ Workshop, where it is Hard as on the site (commit a207356, 2 players): that reci
 
 Both steps play only kingdoms **without** the pair Gardens + Workshop: with it the hybrid is live Hard, so it would be even by construction.
 The six out of `bench`'s nine: left out are the Gardens rush (needs that pair), pile-out and duchy-dance (0% and 3% against Hard, nothing to measure) and curse-war (a second Double Witch).
-**STEP 1 PASSED, read once** (run 53305753362, 2027-01-02, 0.12 job-hours; 13.0 of 40 used). **Stopped here: the auditor reads it before step 2.** Share of each strategy, %:
+**The auditor recomputed step 1: GO (2027-01-02).** Ordered next, side by side: step 2 as written (run from `net-run/hyfinal`), and, written before its first game:
+**3. Harder plan search** `{"step":"hy-holes"}`, seed 1851, 3 jobs: 24 new val kingdoms without the pair, 160 changes each (40 before), starting from Hard's finalists, all partners, the six standard
+strategies and every saved plan that fits; the best find replayed on 100 new pairs. **Passes when no find is above 55% with its lower bound above 50%.** Read once.
+
+**STEP 1 PASSED, read once** (run 53305753362, 2027-01-02, 0.12 job-hours; 13.0 of 40 used). Share of each strategy, %:
 
 | Strategy | against live Hard | against the hybrid | difference [95%] |
 |---|---|---|---|

@@ -22,7 +22,7 @@ function match(k, a, b, pairs, seed) {
 }
 function hunt(k, target, o) {
   const seed = (S.hashKingdom(k) ^ Math.imul(o.seed, 2654435761)) >>> 0, r = E.mulberry32(seed);
-  const start = K.hardPlans(k).concat(PARTNERS.filter(p => p.needs.every(c => k.indexOf(c) >= 0)).map(p => p.bot), o.saved ? SAVED.fitting(k) : []);
+  const start = K.hardPlans(k).concat(PARTNERS.filter(p => p.needs.every(c => k.indexOf(c) >= 0)).map(p => p.bot), o.saved ? SAVED.fitting(k) : [], o.six ? [S.bigMoney()] : []); // the other five of the six standard strategies are partners already
   let best = null, bw = -1;
   for (const s of start) { const w = match(k, attacker(s), target, o.pairs, seed).w; if (w > bw) { bw = w; best = s; } }
   for (let t = 0; t < o.tries; t++) {
@@ -36,7 +36,7 @@ function hunt(k, target, o) {
 }
 module.exports = { hunt };
 if (require.main === module) {
-  const o = require('./args.js')(process.argv, { target: 'hard', split: 'val', seed: 21, from: 0, to: 2, tries: 60, pairs: 10, confirm: 100, look: 1, group: 'any', saved: 0, out: '' });
+  const o = require('./args.js')(process.argv, { target: 'hard', split: 'val', seed: 21, from: 0, to: 2, tries: 60, pairs: 10, confirm: 100, look: 1, group: 'any', saved: 0, six: 0, out: '' });
   B.ROLL.on = !!o.look;
   const mk = A.maker(o.target); let holes = 0; const found = [];
   for (let i = o.from; i < o.to; i++) {
