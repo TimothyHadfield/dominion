@@ -4,6 +4,8 @@
 Started 2027-01-02 from `hard-gardens` b0db3d1. Lower priority than the trained computer's self-play. **Nothing in `js/` is changed yet; no bar has been played.**
 Development search: `tools/gardens/manyduel.js`. Why this exists: `docs/gardens-hole.md`, bars 10 and 11.
 
+**Until the lead says otherwise (2027-01-02): at most 7 GitHub jobs at once over all Dominion lines, self-play first.** So this line plays 1 job at a time (`max-parallel: 1` in `gardens.yml`).
+
 **The problem:** with 3 or 4 players Hard still plays the old rush. One person with "1 Workshop, then Gardens" wins 72% among two Hards (even share 33.3%) and 54% among three (25%).
 The 2-player recipe stops that (7% and 17%) but loses to money: Big Money wins 88% and 62% among new Hards, because the Hards race each other.
 

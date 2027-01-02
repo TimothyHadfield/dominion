@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 1 # 2027-01-02: at most 7 jobs over all Dominion lines until the lead says otherwise; self-play has the other 6
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.parts) }}
     steps:
