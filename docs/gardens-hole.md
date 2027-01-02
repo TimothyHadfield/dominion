@@ -52,6 +52,12 @@ NEW seeds: bar 1 5201, bar 9 5203, strongest counter 5204, bar 2 5301, bar 3 540
 So going back to the old behaviour there would reopen the hole (the condition for it isn't met). By the rule of bar 10 this is **the lead's decision**.
 For that decision: `js/app.js` gives every computer at a table the same level, so one Hard among Mediums never happens on the site; a person sits among 2 or 3 Hards.
 **The lead's decision, 2027-01-02: keep the new recipe with 3 and 4 players too.** Known cost, accepted: one Hard among Mediums wins 16.7 points less at 3 players and 14.2 less at 4.
+**Do all computers at a table share one level? (read in the code 2027-01-02)** Yes at the start of every game: one `level` is used for every computer seat, in local games by
+`startGame()` in `js/app.js` (`mk`, lines 464 to 471; the Daily and the guided game go through it too), in online rooms by `setup()` in `js/online-game.js` (`comp`).
+Saved games and rooms keep the computers made then (`state.setup.players[].bot`), so they don't change level, and old saved games keep the old recipe.
+**One exception, online only:** when a person leaves mid-game, `bot()` in `js/online-game.js` gives the seat `setup.advisor`, which is Hard's plan whatever the room's level. So in an
+Easy or Medium room with 3 or 4 seats, a seat somebody left can play Hard's plan (without the endgame sense and look-ahead) beside Easy or Medium computers. It was so before this fix.
+
 **Bar 11, committed before run 53288256620 (`gardens-run/people`) was read** (version 2, 40 `both` kingdoms, seeds 7833 and 7834, 3 shuffles from every seat): a money player
 (Big Money, Medium's plan, or the best plan that isn't a Gardens rush) among new Hards must not win clearly more than its even share (33.3% / 25%): for each of the three,
 at 3 and at 4 players, the lower bound is at or below the even share. Winning more than among old Hards counts against it only where it is also above the even share
