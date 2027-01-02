@@ -26,7 +26,7 @@ function other(bar, name, floor) {
   say(bar, !diff.length || p.s.low > floor, diff.length ? 'plan differs in ' + diff.length + ' of ' + p.rows.length + ' kingdoms; ' + show(p.s) : 'the same plan in all ' + p.rows.length + ' kingdoms; ' + show(p.s));
 }
 other('4 new against old, kingdoms without both cards', 'elsewhere', 0.49);
-say('5 time per decision', nb.ms('a') <= 1.1 * nb.ms('b'), 'new ' + nb.ms('a').toFixed(3) + ' ms, old ' + nb.ms('b').toFixed(3) + ' ms, ratio ' + (nb.ms('a') / nb.ms('b')).toFixed(3) + '; plan search new ' + nb.search('a').toFixed(0) + ' ms, old ' + nb.search('b').toFixed(0) + ' ms');
+say('5 time per decision', nb.ms('a') <= 1.1 * nb.ms('b'), 'new ' + nb.ms('a').toFixed(3) + ' ms, old ' + nb.ms('b').toFixed(3) + ' ms, ratio ' + (nb.ms('a') / nb.ms('b')).toFixed(3) + '; plan search new ' + nb.search('new').toFixed(0) + ' ms, old ' + nb.search('old').toFixed(0) + ' ms');
 for (const m of ['medium', 'money']) {
   const a = pool('new-' + m), b = pool('old-' + m), d = summary(a.rows.map((r, i) => { if (r.k !== b.rows[i].k) throw new Error('not the same kingdoms'); return { i, pairs: 10, sum: r.sum - b.rows[i].sum }; }));
   say('7 against ' + m + ', new minus old', d.low > -0.01, 'new ' + show(a.s) + ', old ' + show(b.s) + ', difference ' + (100 * d.share).toFixed(1) + ' +/- ' + (100 * d.half).toFixed(1) + ' points');

@@ -16,7 +16,26 @@ all older suites pass (26 + 4 + 12 + 17 + 32 + 6 + 14 + 7).
 **3 and 4 players** (`multi.js 8 7501 24`, 8 kingdoms, small): among Mediums the new rush wins 84% at 3 (old rush 95%) and 64% at 4 (old 79%); among old rushes 77% and 46%
 (even share 33% and 25%). So with more than 2 players it gives up something against money players. No bar covers this: for the auditor to judge.
 
-**Playing:** run 53285989160, `gardens-run/bars` with `{"step":"bars"}`, started ONCE. Read its `verdict` job once. Then: the auditor; nothing goes to main before that.
+**THE FIRST COUNTED RUN (53285989160), read once: bars 2 and 5 FAILED, so this version is not finished.**
+| Bar | Result |
+|---|---|
+| 1 found5, found6 | passed: 5.0% [4.0, 6.0], 4.7% [3.7, 5.7] |
+| 2 plan search | **FAILED**: 9 of 12 kingdoms above 55% with a lower bound above 50% (55.3 to 64.0; mean of all 12: 54.7%) |
+| 3 new vs old | passed: 97.7% [96.9, 98.6] |
+| 4 elsewhere | passed: the same plan in all 200 |
+| 5 time per decision | **FAILED**: 4.31 ms against 2.59, ratio 1.67 (limit 1.10); plan search 716 ms against 676 |
+| 6 Easy and Medium unchanged | passed (`tests/gardens.test.js`) |
+| 7 money | passed: Medium 84.0 (old 71.1, +12.9 ± 3.4), Big Money 94.6 (old 88.2, +6.4 ± 1.9) |
+| 8 Ironworks, Woodcutter | passed: the same plan |
+| 9 "1 Workshop, then Gardens" | passed: 25.2% [23.2, 27.1] |
+| no bar: strongest known counter | 63.3% [61.6, 65.0] |
+
+**What bar 2 shows:** in kingdom #7 the winning "attacker" is the new recipe itself, unchanged, only without Hard's endgame look-ahead: 55.5%. In `js/bots.js` the look-ahead
+always imagines its rival playing Big Money (`RIVAL`), which is wrong in a Gardens race; it is also what costs the time. Under test on development seeds
+(`gardens-run/look`): the recipe with and without the look-ahead. A second version gets NEW seeds for every bar.
+
+**Playing:** run 53287174115, `gardens-run/many` (bar 10, 3 and 4 players, for the version as it was in that commit).
+Nothing goes to main before the auditor has looked.
 
 **Step 1 is complete** (run 53279264813): without Workshop there is no hole. found6 on `helper`, found5 and found6 on `nohelper`: 0 of 800 games each; plan searches
 1202 and 1203: 0 holes in 12 kingdoms, means 43.3% and 44.1%.

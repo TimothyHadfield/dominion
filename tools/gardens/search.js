@@ -10,7 +10,7 @@ const match = (k, a, b, n, seed) => { let s = 0, q = 0; for (let j = 0; j < n; j
 let holes = 0, sum = 0;
 for (let i = o.from; i < o.to; i++) {
   const k = T.kingdom(o.group, o.seed, i), target = T.seat(o.target, k), seed = (S.hashKingdom(k) ^ Math.imul(o.seed, 2654435761)) >>> 0, r = E.mulberry32(seed);
-  const starts = T.ranked('old', k).concat(o.target === 'new' ? T.ranked('new', k) : [], PARTNERS.filter(p => p.needs.every(c => k.indexOf(c) >= 0)).map(p => p.bot));
+  const starts = T.ranked('old', k).concat(o.target !== 'old' ? T.ranked('new', k) : [], PARTNERS.filter(p => p.needs.every(c => k.indexOf(c) >= 0)).map(p => p.bot));
   for (const f of ['found5', 'found6']) starts.push(T.attacker(f, T.FOUND[f]));
   if (k.indexOf('Workshop') < 0) for (const x of T.HELP) if (k.indexOf(x) >= 0) starts.push(T.attacker('found6:' + x, T.FOUND.found6.map(q => (q.card === 'Workshop' ? Object.assign({}, q, { card: x }) : q.card === 'Copper' ? { card: 'Copper' } : q))));
   let best = null, bw = -1;
