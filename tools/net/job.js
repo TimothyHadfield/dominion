@@ -7,11 +7,11 @@ const fs = require('fs'), path = require('path'), { spawn } = require('child_pro
 
 const CORES = 4;
 const SIZE = {
-  data: { jobs: 5, kingdoms: 100, games: 50, k: 10, minutes: 170, trainSeed: 101, valSeed: 202, valKingdoms: 30 }, // kingdoms per process: 5 x 4 x 100 = 2,000
+  data: { jobs: 5, kingdoms: 100, games: 30, k: 10, minutes: 300, trainSeed: 101, valSeed: 202, valKingdoms: 30 }, // kingdoms per process: 5 x 4 x 100 = 2,000
   train: { epochs: 12, h1: 256, h2: 128 },
   dev: { kingdoms: 30, pairs: 10, seed: 303, margins: [0, 0.01, 0.02] },
   final: { jobs: 3, kingdoms: 100, pairs: 5, seed: 404 }, // kingdoms per process: 3 x 4 x 100 = 1,200
-  bench: { kingdoms: 10, pairs: 5, seed: 505, holeSeed: 606 }, // kingdoms per process and partner
+  bench: { kingdoms: 10, pairs: 5, seed: 505, holeSeed: 606, holeKingdoms: 3, tries: 40, holePairs: 10, confirm: 100 }, // kingdoms per process (and partner); a hole check plays about 1,000 pairs a kingdom
 };
 const T = 'tools/net/';
 function need(c, k) { if (c[k] == null || c[k] === '') throw new Error('net-run.json: this step needs "' + k + '"'); return c[k]; }
@@ -40,7 +40,7 @@ function parts(c, size) {
   } else if (c.step === 'bench') {
     const d = Z.bench, r = q => ['--seed', d.seed, '--from', q * d.kingdoms, '--to', (q + 1) * d.kingdoms, '--pairs', d.pairs, '--quiet', 1];
     out.push({ name: 'bench-partners', run: four(q => ['arena.js', '--a', 'partners', '--b', 'hard', '--split', 'any'].concat(r(q), ['--out', 'out/p-' + q + '.json'])) });
-    out.push({ name: 'bench-holes', run: four(q => ['holes.js', '--target', 'hard', '--split', 'val', '--seed', d.holeSeed, '--from', q * 3, '--to', (q + 1) * 3, '--tries', 40]) });
+    out.push({ name: 'bench-holes', run: four(q => ['holes.js', '--target', 'hard', '--split', 'val', '--seed', d.holeSeed, '--from', q * d.holeKingdoms, '--to', (q + 1) * d.holeKingdoms, '--tries', d.tries, '--pairs', d.holePairs, '--confirm', d.confirm]) });
   } else throw new Error('unknown step ' + c.step);
   return out.map(p => ({ name: p.name, run: p.run.map(a => a.map(String)) }));
 }

@@ -55,6 +55,9 @@ t('arena: Hard against itself is exactly even, the same twice, every answer lega
   const k = KS[0], h = P.hardBot(k), out = { games: 0, checked: 0, ends: { provinces: 0, piles: 0, rounds: 0 } };
   const a = [1, 2].map(s => pair(k, h, h, s, out));
   assert.deepStrictEqual(a, [0.5, 0.5]);
+  // and a sure winner gets everything from either side (Hard against itself would also be even with the seats never swapped)
+  const idle = Object.assign({}, P.plain(S.bigMoney()), { decide: (req, g, p) => (req.kind === 'buy' ? null : B.decide(req, g, p)) });
+  assert.deepStrictEqual([pair(k, P.plain(h), idle, 1), pair(k, idle, P.plain(h), 1)], [1, 0]);
   const m = P.plain(S.bigMoney()), g1 = play(k, [h, m], 5), g2 = play(k, [h, m], 5);
   assert.deepStrictEqual(g1.result, g2.result);
   assert.ok(out.checked > 100);
@@ -135,12 +138,14 @@ t('trainer: its gradient matches the slope measured by nudging weights', () => {
 const gather = (split, n, games) => { const rs = []; D.make(split, 31, 0, n, games, { k: 6, label: 0.5 }, r => rs.push(...r)); return D.wrap(rs, rs.length, { k: 6, split }); };
 let train, val, real;
 t('tiny training run: learns on held-out kingdoms what a run with shuffled labels does not', () => {
-  train = gather('train', 10, 8); val = gather('val', 4, 6);
-  const fit = d => { const T = new Trainer({ h1: 32, h2: 16, epochs: 6, batch: 64, seed: 4 }).fit(d); const net = new Net(T.file()); return { T, net, e: evaluate(val, x => net.run(x), [0]) }; };
+  train = gather('train', 10, 4); val = gather('val', 4, 3);
+  const fit = d => { const T = new Trainer({ h1: 32, h2: 16, epochs: 20, batch: 32, seed: 4 }).fit(d); const net = new Net(T.file()); return { T, net, e: evaluate(val, x => net.run(x), [0]) }; };
   real = fit(train); const fake = fit(shuffled(train, 5)), s = scoresOnly(train, val);
-  const says = e => 'buys R2 ' + e.buyR2.toFixed(3) + ', value error ' + e.valueRmse.toFixed(3) + ', result log loss ' + e.resultLogLoss.toFixed(3);
+  const says = e => 'buys R2 ' + e.buyR2.toFixed(3) + ', which card ' + e.pickR2.toFixed(3) + ', value error ' + e.valueRmse.toFixed(3) + ', result log loss ' + e.resultLogLoss.toFixed(3);
   const note = train.n + ' / ' + val.n + ' positions; real: ' + says(real.e) + '; shuffled: ' + says(fake.e) + '; scores only ' + s.toFixed(3);
   assert.ok(real.e.buyR2 > 0.05, note); assert.ok(fake.e.buyR2 < 0.02, note);
+  // knowing WHICH card, not only that leaving the plan costs something (over 4 training seeds: 0.055 to 0.065, shuffled -0.018 to -0.003)
+  assert.ok(real.e.pickR2 > 0.03, note); assert.ok(fake.e.pickR2 < 0.02, note);
   assert.ok(real.e.valueRmse < fake.e.valueRmse - 0.03, note);
   return note;
 });
@@ -150,8 +155,8 @@ t('the playing code gives the trainer\'s numbers, in real games', () => {
     for (let j = 0; j < X.ACTS; j++) worst = Math.max(worst, Math.abs(a.d[j] - o[j] * 0.1)); worst = Math.max(worst, Math.abs(a.v - 1 / (1 + Math.exp(-o[X.ACTS])))); return a; } };
     for (const k of KS) play(k, [P.netBot(k, spy, 0.01), P.plain(K.hardPlans(k)[0])], 21); return worst; };
   const same = differ(net), count = n; assert.ok(count > 15); assert.ok(same < 1e-5, 'off by ' + same);
-  // planted: one layer's offsets missing from the file
-  const f = T.file(), bad = new Net(f); bad.b2.fill(0);
+  // planted: every input read one place off
+  const f = T.file(), bad = new Net(f); bad.w1.copyWithin(bad.sizes[1], 0);
   assert.ok(differ(bad) > 1e-3, 'a damaged weights file was not noticed');
   const other = Object.assign({}, f, { names: 1 }); assert.throws(() => new Net(other), /other inputs/);
   return count + ' positions, worst ' + same.toExponential(1);

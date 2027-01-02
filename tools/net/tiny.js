@@ -6,5 +6,5 @@ module.exports = {
   train: { epochs: 4, h1: 32, h2: 16 },
   dev: { kingdoms: 1, pairs: 2, seed: 9303, margins: [0, 0.01, 0.02] },
   final: { jobs: 1, kingdoms: 1, pairs: 2, seed: 9404 },
-  bench: { kingdoms: 1, pairs: 2, seed: 9505, holeSeed: 9606 },
+  bench: { kingdoms: 1, pairs: 2, seed: 9505, holeSeed: 9606, holeKingdoms: 1, tries: 2, holePairs: 2, confirm: 4 },
 };

@@ -58,18 +58,20 @@ function make(split, seed, from, to, games, o, onRecs, stop) {
   }
   return { records: n, kingdoms: kDone };
 }
-// All records of some files as one object the trainer reads.
-function load(files, max) {
+// All records of one split under a folder, as one object the trainer reads. Each file says itself which split it is.
+function load(dir, split, max) {
+  const files = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => f.endsWith('.bin')).sort().map(f => path.join(dir, f));
   const parts = []; let h = null, n = 0;
   for (const f of files) {
     const b = fs.readFileSync(f), L = b.readUInt32LE(0), hh = JSON.parse(b.toString('utf8', 4, 4 + L));
     if (hh.encV !== X.ENC_V || hh.rec !== REC) throw new Error(f + ': other input version');
-    if (h && (h.k !== hh.k || h.split !== hh.split)) throw new Error(f + ': mixed data (' + hh.k + '/' + hh.split + ')');
+    if (hh.split !== split) continue;
+    if (h && h.k !== hh.k) throw new Error(f + ': other number of rollouts (' + hh.k + ')');
     h = h || hh;
     const body = b.subarray(4 + L), c = Math.floor(body.length / REC);
     parts.push(body.subarray(0, c * REC)); n += c;
   }
-  if (!h) throw new Error('no data files');
+  if (!h) throw new Error('no ' + split + ' data in ' + dir);
   return wrap(parts, n, h, max);
 }
 function wrap(parts, n, h, max) {

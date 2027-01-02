@@ -61,7 +61,7 @@ and spare actions). A rival's discard pile counts as unknown, as in look 2. No l
 
 **Size:** 287 → 256 → 128 → 35 = 111,139 numbers, 0.44 MB (0.11 MB at one byte each, not built).
 
-**Data:** 2,000 training kingdoms × 50 games, 120 "val" kingdoms × 50 games, about 12 positions a game = about 1.2 million positions.
+**Data:** 2,000 training kingdoms × 30 games, 120 "val" kingdoms × 30 games, about 17 labelled positions a game (measured over 24 games) = about 1 million positions.
 **Training:** our own trainer in plain JS, 12 passes, no packages. Side by side: the net, the net without the derived inputs, and a
 control taught on shuffled labels.
 
@@ -75,13 +75,34 @@ is above 50%.** The run is started once; a crashed job may be rerun with the sam
 
 **Stop means:**
 - Lower bound at or below 50%: the pilot failed. No second margin, net or seed is tried on the final kingdoms. Report and stop.
-- Before that: if the shuffled control scores as well as the net on "val" kingdoms, or any hidden-card or illegal-move check fails, stop: the setup is broken.
-- If all three margins are below 50% on "val" kingdoms, don't spend the final run: report and stop.
+- Before that: if the shuffled control's win share on "val" kingdoms is at or above the net's at the chosen margin, or any hidden-card or illegal-move check fails, stop: the setup is broken.
+- If none of the three margins is above 50% on "val" kingdoms, don't spend the final run: report and stop. (A net that never changes a buy scores exactly 50%.)
 - A pass is only a pass of this bar. The auditor decides about self-play from its *size* (Hard's whole look-ahead is worth about 2 points).
 
 **Seeds:** training 101, val positions 202, margin 303, final 404, partners 505, hole check 606. The rehearsal uses 9101–9606.
 
-JOBHOURS
+**Reading the training report:** `buyR2` alone misleads. A net taught with every label on the wrong card still got 0.17 against 0.22 for the
+right one, because most of it is "leaving the plan costs something". `pickR2` counts only knowing *which* card is better
+(small test data, 4 training seeds: right labels 0.055 to 0.065, shuffled about 0, wrong card about -0.09). Look at `pickR2` and at `gain`.
+
+**Job-hours** (reasoned from CPU times measured on the laptop 2027-01-02, 6 kingdoms; a job is 4 processes; GitHub's speed is NOT measured).
+Measured: plan search 2.0 s a kingdom, rollout 1.0 ms, a data game 2.2 s, a Hard pair 0.8 s, training 0.47 ms a position and pass, the net 0.18 ms a move.
+
+| Step | Jobs | Job-hours |
+|---|---|---|
+| bench | 2 | about 1 |
+| data | 6 | about 10 |
+| train | 1 | about 1.7 |
+| dev | 6 | about 3 |
+| final | 3 | about 0.5 |
+| tests first in each job (2–3 min) | | about 1 |
+| **Total** | at most 6 at a time | **about 17; about 26 if GitHub is 1.5 times slower** (limit 40) |
+
+If the data step uses more than 20 job-hours, stop and report before going on. A data process stops by itself after 5 hours and says how many kingdoms it finished.
+
+**Launch (only after the lead's go).** From this branch, per step: make branch `net-run/<step>` holding `.github/net-run.json`, push it, wait, read.
+`{"step":"bench"}` → `{"step":"data"}` → `{"step":"train","dataRun":"<run id>"}` → `{"step":"dev","trainRun":"<run id>"}` →
+`{"step":"final","trainRun":"<run id>","margin":<chosen>}`. bench and data may not run together (8 jobs). Never push to main.
 
 **Could mislead us:** the cards are all seen in training, only the mixes are new; a gain against Hard may be a gain against Hard's
 habits only (the hole check and partners are there for that); labels assume both sides go back to Hard's plan after the buy, so the

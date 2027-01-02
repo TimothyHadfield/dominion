@@ -102,18 +102,21 @@ class Trainer {
 //   gain[margin]: average win share the net's changed buys add per position, by rollouts it never saw (0 = keeps the plan);
 //   se over kingdoms, because positions of one kingdom are alike.
 function evaluate(D, run, margins) {
-  const two = 2 * D.k; let ll = 0, lr = 0, e1 = 0, e0 = 0, ne = 0;
+  // buyR2 is mostly "leaving the plan costs something" (a net taught with every label on the wrong card still gets most of
+  // it); pickR2 takes each position's average away first, so it counts only knowing WHICH card is better.
+  const two = 2 * D.k; let ll = 0, lr = 0, e1 = 0, e0 = 0, p1 = 0, p0 = 0;
   const by = margins.map(() => new Map()), moved = margins.map(() => 0);
   for (let i = 0; i < D.n; i++) {
     const { d, v } = run(D.x.subarray(i * X.SIZE, (i + 1) * X.SIZE)), L = i * X.ACTS, pl = D.plan[i], base = D.label[L + pl] / two, y = D.res[i] / 2;
     ll -= y * Math.log(v + 1e-9) + (1 - y) * Math.log(1 - v + 1e-9);
     lr += (v - base) * (v - base);
-    let best = pl, bv = -Infinity;
+    let best = pl, bv = -Infinity, n = 0, st = 0, se = 0, sst = 0, sse = 0;
     for (let j = 0; j < X.ACTS; j++) {
       const q = D.label[L + j]; if (j === pl || q === 255) continue;
-      const t = q / two - base; e1 += (d[j] - t) * (d[j] - t); e0 += t * t; ne++;
+      const t = q / two - base, e = d[j] - t; n++; st += t; se += e; sst += t * t; sse += e * e;
       if (d[j] > bv) { bv = d[j]; best = j; }
     }
+    e1 += sse; e0 += sst; if (n) { p1 += sse - se * se / n; p0 += sst - st * st / n; }
     margins.forEach((m, q) => {
       const ch = best !== pl && bv > m; if (ch) moved[q]++;
       const z = by[q].get(D.kn[i]) || [0, 0]; z[0] += ch ? D.label[L + best] / two - base : 0; z[1]++; by[q].set(D.kn[i], z);
@@ -124,7 +127,7 @@ function evaluate(D, run, margins) {
     const mean = s / D.n; let ss = 0; for (const z of by[q].values()) ss += (z[0] - mean * z[1]) ** 2;
     return { margin: m, gain: mean, se: Math.sqrt(ss) / D.n, changed: moved[q] / D.n };
   });
-  return { n: D.n, kingdoms: by[0].size, resultLogLoss: ll / D.n, valueRmse: Math.sqrt(lr / D.n), buyR2: 1 - e1 / e0, gain };
+  return { n: D.n, kingdoms: by[0].size, resultLogLoss: ll / D.n, valueRmse: Math.sqrt(lr / D.n), buyR2: 1 - e1 / e0, pickR2: 1 - p1 / p0, gain };
 }
 // The yardstick for the value number: the best guess from the two scores alone (logistic, fitted on the training data).
 function scoresOnly(D, V) {
@@ -161,15 +164,12 @@ module.exports = { Trainer, evaluate, scoresOnly, shuffled };
 if (require.main === module) {
   const data = require('./data.js'), { Net } = require('./net.js');
   const a = require('./args.js')(process.argv, { data: 'data', val: 'val', out: 'net.json', epochs: 12, h1: 256, h2: 128, lr: 1e-3, seed: 1, noDerived: 0, max: 0, shuffle: 0 });
-  const list = d => fs.readdirSync(d, { recursive: true }).filter(f => String(f).endsWith('.bin')).sort().map(f => path.join(d, String(f)));
-  let D = data.load(list(a.data), a.max || undefined); const V = data.load(list(a.val));
-  if (D.split !== 'train' || V.split !== 'val') throw new Error('wrong splits: ' + D.split + ' / ' + V.split);
+  let D = data.load(a.data, 'train', a.max || undefined); const V = data.load(a.val, 'val');
   if (a.shuffle) D = shuffled(D, 5);
   console.log('training positions', D.n, 'held-out', V.n);
   const t0 = Date.now(), T = new Trainer(a), hist = [];
   T.fit(D, (e, lv, lb) => { const s = { epoch: e, value: +lv.toFixed(4), buys: +lb.toFixed(4), min: +((Date.now() - t0) / 60000).toFixed(1) }; hist.push(s); console.log(JSON.stringify(s)); });
-  const ev = evaluate(V, x => new_run(x), [0, 0.005, 0.01, 0.02, 0.03, 0.05]);
-  function new_run(x) { if (!T.play) T.play = new Net(T.file()); return T.play.run(x); }
+  const net = new Net(T.file()), ev = evaluate(V, x => net.run(x), [0, 0.005, 0.01, 0.02, 0.03, 0.05]);
   const info = { args: a, trained: D.n, hist, heldOut: ev, scoresOnlyLogLoss: scoresOnly(D, V) };
   fs.mkdirSync(path.dirname(path.resolve(a.out)), { recursive: true });
   fs.writeFileSync(a.out, JSON.stringify(T.file(info)));
