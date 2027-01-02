@@ -78,7 +78,9 @@ Several computers with the new recipe race each other for the same cards, and wh
 as `many`; `hardFor(plan, seats)` and `forTable(plan, seats)` pick one; `js/app.js` `startGame` and `js/online-game.js` `setup` pass the number of players. Proof instead of new games:
 `tests/gardens.test.js` replays whole 3 and 4 player games move for move against the old code, and checks the 2-player recipe (12 whole games when built, 6 since, to keep the test near a minute; a planted fault makes it fail). The 2-player Hard was also compared with version 2's
 directly: identical in 36 kingdoms, so the counted bars of run 53288244543 hold for it. All suites pass; a 4-seat game starts in WebKit at iPhone size without errors.
-**READY FOR THE AUDITOR (2 players fixed, 3 and 4 players unchanged).**
+**The auditor read b0db3d1 on 2027-01-02: GO WITH CHANGES, all numbers recomputed and equal.** Merged with origin/main (d10a82c); build 35, app.js 31.
+**Say "much harder to beat" with 2 players, not "closed":** the counted plan search found no winning plan, but it missed one that exists (M12stress4, 57.3%).
+3 and 4 players are unchanged; their own recipe is branch `hard-gardens-34`.
 **So the hole stays open with 3 and 4 players** ("1 Workshop, then Gardens" 72% and 54%), as on the site today. Closing it needs its own recipe, searched with several copies of it at
 the table against both racers and money players. Not started: for the lead to decide.
 
