@@ -27,4 +27,7 @@ Development seeds, no look-ahead; numbers are a person's share divided by the ev
 - `gardens-run/many1`, run 53290612634 (7 minutes): 4 searches, 30 new recipes and 25 counter-plans, kept in `tools/gardens/manyfield.json`.
 - `gardens-run/many2`, run 53291617946 (1 minute), `manychoose.js`: every recipe against all of them, 16 kingdoms. Worst person: **4 players** A2champ7 and A2champ8 1.00 (money players 0.08
   and 0.13), today's recipe 2.29, the 2-player recipe 3.53. **3 players** A1champ8 1.14 (money players 0.61), next A2champ4 1.30, today's 2.37, the 2-player recipe 2.83.
-- `gardens-run/many3`: a second search for 3 players from those, with the 14 hardest known plans at the table from the start.
+- `gardens-run/many3`, run 53291971215 (46 minutes): a second search for 3 players from those, with the 14 hardest known plans at the table from the start. 44 more recipes, 33 more
+  counter-plans. New counters push A1champ8 to about 1.5; the best now settle near 1.2 (8 kingdoms, a quick look).
+- `gardens-run/many4`: all 3-player recipes, and the 4-player recipes A2champ5, A2champ7, A2champ8, A3champ2, against the whole enlarged field, 16 kingdoms.
+  **Rule for the choice, written before reading it:** the smallest worst person among the recipes whose money players stay at 0.90 or less; 3 and 4 players separately.
