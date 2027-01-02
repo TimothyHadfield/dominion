@@ -10,9 +10,12 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COLORS = ['#f0b354', '#6ea8fe', '#e98bd0', '#6ee7a8'];
-  const LEVEL_NOTE = { easy: 'Big Money', medium: 'Money + 1 card', hard: 'Best plan' };
+  const LEVELS = ['easy', 'medium', 'hard', 'expert'];
+  const LEVEL_NOTE = { easy: 'Big Money', medium: 'Money + 1 card', hard: 'Best plan', expert: 'Trained' };
+  const EX = window.DomExpert || null; // the Expert (js/expert.js): thinks in its own worker
   // Measured by tools/measure-levels.js 100 60 (100 random kingdoms x 60 games per pairing), 2026-10-19.
   const STRENGTH_NOTE = { games: '6,000', hardEasy: '85%', hardMedium: '63%', mediumEasy: '77%' }; // tools/measure-levels.js 100 60, 2026-10-27 (Hard look-ahead)
+  const EXPERT_NOTE = ' Expert is stronger than Hard: it won 60.6% of 12,000 games. Only against 1 opponent, with the 2nd edition’s base cards.'; // docs/expert-level.md
 
   // ------------------------------------------------------------------ storage
   function fresh() {
@@ -26,7 +29,7 @@
         // saved data can be old or hand-edited: snap every setting back into its allowed values
         const st = out.settings, def = fresh().settings;
         if (![1, 2, 3].includes(st.opps)) st.opps = def.opps;
-        if (!['easy', 'medium', 'hard'].includes(st.level)) st.level = def.level;
+        if (!LEVELS.includes(st.level)) st.level = def.level;
         if (![1, 2, 'mix'].includes(st.edition)) st.edition = def.edition;
         if (!['base', 'both', 'intrigue'].includes(st.cards)) st.cards = def.cards;
         st.odds = st.odds !== false; st.hints = st.hints !== false; st.confirmEnd = st.confirmEnd !== false;
@@ -49,6 +52,9 @@
 
   // ------------------------------------------------------------------ kingdom + plans
   const rulesEd = () => (store.settings.edition === 1 ? 1 : 2);
+  // Expert plays 1 opponent with the 2nd edition's base cards; anywhere else the choice is off and Hard takes its place
+  const expertFits = () => !!EX && EX.can(store.kingdom, rulesEd(), store.settings.opps);
+  const levelNow = () => (store.settings.level === 'expert' && !expertFits() ? 'hard' : store.settings.level);
   function randomKingdom() {
     const pool = DomCards.pool(store.settings.edition, store.settings.cards).slice();
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
@@ -201,7 +207,7 @@
         const cached = store.plans[planKey(kd, ed)];
         const plan = cached ? cached[0].strat : DomSim.quickPlan(kd);
         const seats = ['human'].concat(new Array(store.settings.opps).fill('empty'));
-        r = await room.createRoom({ name, seats, options: { kingdom: kd, edition: ed, level: store.settings.level, plan } });
+        r = await room.createRoom({ name, seats, options: { kingdom: kd, edition: ed, level: store.settings.level === 'expert' ? 'hard' : store.settings.level, plan } });
       } else { net.joining = true; r = await room.joinRoom(code, name); }
     } catch (e) { r = { ok: false, message: 'Online play couldn’t load. Check your internet.' }; }
     net.connecting = net.joining = false;
@@ -385,6 +391,7 @@
     vPlay.classList.toggle('ingame', !!table);
     if (!table) dropFans();
     if (table) renderGame(); else if (ui.online) renderOnline(); else renderSetup();
+    expertTurn(); // (does nothing unless the game waits for the Expert)
   }
 
   function renderOnline() {
@@ -427,9 +434,10 @@
   function renderSetup() {
     const s = store.settings;
     const k = store.kingdom.slice().sort(byCost);
-    const lv = STRENGTH_NOTE ? 'Measured over ' + STRENGTH_NOTE.games + ' simulated games each: Hard beats Easy ' + STRENGTH_NOTE.hardEasy +
+    const level = levelNow(), fits = expertFits();
+    const lv = (STRENGTH_NOTE ? 'Measured over ' + STRENGTH_NOTE.games + ' simulated games each: Hard beats Easy ' + STRENGTH_NOTE.hardEasy +
       ', Hard beats Medium ' + STRENGTH_NOTE.hardMedium + ', Medium beats Easy ' + STRENGTH_NOTE.mediumEasy + '.' :
-      'Easy buys only money. Medium adds the strongest single card. Hard plays the best plan the simulator finds for this kingdom.';
+      'Easy buys only money. Medium adds the strongest single card. Hard plays the best plan the simulator finds for this kingdom.') + EXPERT_NOTE;
     // two halves of one panel (kingdom | players + buttons): stacked on a tall phone, side by side on a phone on its side
     vPlay.innerHTML = '<div class="setup main-setup">' +
       '<div class="hero"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="grow"><h1>Dominion Lab</h1><p>The base game vs measured computers, with live odds.</p></div>' +
@@ -441,9 +449,9 @@
       '<div class="panel pb">' +
       '<div class="label">Opponents</div><div class="seg" data-set="opps">' + [1, 2, 3].map(n => '<button aria-pressed="' + (s.opps === n) + '" data-v="' + n + '">' + n + '</button>').join('') + '</div>' +
       '<div class="row"><span class="label grow">Computer</span>' + qBtn(lv) + '</div>' +
-      '<div class="seg" data-set="level">' + ['easy', 'medium', 'hard'].map(l => '<button aria-pressed="' + (s.level === l) + '" data-v="' + l + '">' + l[0].toUpperCase() + l.slice(1) + '<small>' + LEVEL_NOTE[l] + '</small></button>').join('') + '</div>' +
+      '<div class="seg" data-set="level">' + LEVELS.map(l => '<button aria-pressed="' + (level === l) + '" data-v="' + l + '"' + (l === 'expert' && !fits ? ' disabled' : '') + '>' + l[0].toUpperCase() + l.slice(1) + '<small>' + LEVEL_NOTE[l] + '</small></button>').join('') + '</div>' +
       (PF ? PF.challengeHTML() : '') +
-      '<div class="dealrow"><button class="btn primary" data-start' + (ui.starting ? ' disabled' : '') + '>' + (ui.starting ? 'Dealing the Daily… <span id="dailyprog">' + Math.round(ui.planProgress * 100) + '%</span>' : 'Deal') + '</button>' +
+      '<div class="dealrow"><button class="btn primary" data-start' + (ui.starting ? ' disabled' : '') + '>' + (ui.starting ? (ui.starting === 'expert' ? 'Loading Expert… ' : 'Dealing the Daily… ') + '<span id="dailyprog">' + Math.round(ui.planProgress * 100) + '%</span>' : 'Deal') + '</button>' +
       '<div class="morerow"><button class="btn" data-on="open">Play online</button>' +
       (DP ? '<button class="btn" data-daily>' + (dailyDone() ? 'Daily ✓' : 'Daily') + '</button>' : '') +
       (window.COACH && window.DomCoach ? '<button class="btn" data-rules>Rules</button>' : '') + '</div></div>' +
@@ -461,13 +469,14 @@
     const s = store.settings;
     const k = (opt.kingdom || store.kingdom).slice();
     const ed = opt.edition || rulesEd();
-    const level = opt.level || s.level, opps = opt.opps || s.opps;
+    const level = opt.level || levelNow(), opps = opt.opps || s.opps;
     const cached = store.plans[planKey(k, ed)];
     const best = DomSim.forTable(opt.plan || (cached ? cached[0].strat : DomSim.quickPlan(k)), opps + 1);
     const mk = () => (level === 'easy' ? DomSim.bigMoney() : level === 'medium' ? DomSim.mediumFor(k) : DomSim.hardFor(best));
     const lvl = level[0].toUpperCase() + level.slice(1);
     const players = [{ name: 'You' }];
-    for (let i = 0; i < opps; i++) players.push({ name: opps > 1 ? lvl + ' ' + (i + 1) : lvl, bot: mk() });
+    if (level === 'expert') players.push({ name: lvl }); // no computer in the engine: the game waits there and expertTurn answers
+    else for (let i = 0; i < opps; i++) players.push({ name: opps > 1 ? lvl + ' ' + (i + 1) : lvl, bot: mk() });
     const seed = opt.seed != null ? opt.seed >>> 0 : (Math.random() * 4294967296) >>> 0;
     const setup = { seed, kingdom: k, edition: ed, players, advisor: best, maxRounds: 80 };
     if (opt.first != null) setup.first = opt.first;
@@ -475,9 +484,73 @@
     fxs.fresh = true;
     store.game = { gid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), state: table.state, started: Date.now(), planReady: !!(cached || opt.plan), level, opps,
       undo: [], helped: false, recorded: false, daily: opt.daily || null, tutorial: !!opt.tutorial };
+    if (level === 'expert') store.game.plan = DomSim.hardFor(best); // Hard's plan, the Expert's starting point
     resetSel(); ui.prevTurns = -1;
     save();
     renderPlay();
+  }
+
+  // ---- the Expert: one question at a time goes to js/expert.js; the screen changes when its whole turn is there.
+  // If it can't be loaded or breaks (js/expert.js has tried twice), the game waits and says so. From then on, and while it is
+  // slow to load, leaving is nobody's loss (game.down, saved with the game, gone with its next answer).
+  let exRun = null, exFail = null;
+  const expertWaits = () => { const g = store.game; if (!EX || !table || table.online || !g || g.level !== 'expert') return false; const l = DomEngine.materialize(table.state); return !l.over && !!l.pending && l.pending.player !== ME; };
+  const expertDown = () => !!(store.game && store.game.down && expertWaits());
+  const expertFailed = () => !!(exFail && table && exFail === table.state && expertWaits());
+  function expertTurn(again) {
+    if (again) exFail = null;
+    if (!expertWaits() || expertFailed() || (exRun && exRun.tb === table)) return;
+    const g = store.game, tb = table, run = exRun = { tb }, mine = () => exRun === run && table === tb && store.game === g;
+    let seen = 0;
+    const tick = setInterval(() => { // only time in sight counts
+      if (!mine()) { clearInterval(tick); return; }
+      if (document.hidden) return;
+      seen += 100;
+      if (seen === 300 && ui.tab === 'play') renderPlay(); // "Waiting for Expert…", only when it isn't done at once
+      if (!g.down && seen >= (EX.ready() ? 4000 : 1500)) { g.down = true; save(); }
+    }, 100);
+    (async () => {
+      for (;;) {
+        const l = DomEngine.materialize(tb.state);
+        if (l.over || l.pending.player === ME) break;
+        const seat = l.pending.player, a = await EX.choose(l, seat, g.plan);
+        if (!mine()) return;
+        tb.act(seat, a); seen = 0;
+        if (g.down) g.down = false;
+      }
+      exRun = null; exFail = null;
+      settled(g, tb);
+    })().catch(() => {
+      if (!mine()) return;
+      exRun = null; exFail = tb.state; g.down = true; g.state = tb.state; save(); resetSel();
+      if (ui.tab === 'play') renderPlay();
+    }).then(() => clearInterval(tick));
+  }
+  function settled(g, tb) { // the Expert is done: my move, or the end
+    g.state = tb.state; g.undo = [];
+    if (tb.view(ME).over && !g.finished) { g.finished = true; store.last = { state: tb.state }; recordGame(); }
+    save(); resetSel();
+    if (ui.tab === 'play') renderPlay();
+  }
+  /** Start against the Expert: its files and the plan for this kingdom first, like the Daily. Nothing has begun until both are there. */
+  function startExpert() {
+    const k = store.kingdom.slice(), ed = rulesEd(), my = ui.expertStart = {}, mine = () => ui.expertStart === my && ui.starting === 'expert';
+    ui.starting = 'expert'; ui.planProgress = 0; renderPlay();
+    Promise.all([getPlan(k, ed, x => { ui.planProgress = x; const el = mine() && $('#dailyprog'); if (el) el.textContent = Math.round(x * 100) + '%'; }), EX.load()]).then(r => {
+      if (!mine()) return;
+      ui.starting = false;
+      if (table || ui.online) { renderPlay(); return; }
+      startGame({ level: 'expert', kingdom: k, edition: ed, opps: 1, plan: r[0][0].strat });
+    }).catch(() => { if (!mine()) return; ui.starting = false; toast('Expert could not load. Try again, or pick another level.'); renderPlay(); });
+  }
+  /** Leave the game on this device. free: the question that was asked said it is no loss. */
+  function leaveLocal(free) {
+    const g = store.game;
+    if (g && !table.view(ME).over) {
+      if (free || expertDown()) { g.recorded = true; if (PF) PF.cancel('g'); } else recordGame();
+    }
+    if (exRun) { exRun = null; EX.stop(); }
+    table = null; store.game = null; save(); resetSel(); renderPlay();
   }
 
   // ---- Undo (vs computers only, never in the Daily): back to before your last move, as long as that
@@ -496,7 +569,7 @@
   }
   function canUndo() {
     const g = store.game;
-    return undoShown() && !!(g.undo && g.undo.length && !g.finished);
+    return undoShown() && !!(g.undo && g.undo.length && !g.finished) && !expertWaits();
   }
   function undo() {
     if (!canUndo()) return;
@@ -658,9 +731,10 @@
     if (segb) {
       const key = segb.parentElement.dataset.set;
       store.settings[key] = key === 'opps' ? Number(segb.dataset.v) : segb.dataset.v;
+      if (ui.starting === 'expert') ui.starting = false; // another choice: no longer waiting for the Expert
       save(); renderPlay(); return;
     }
-    if (t.closest('[data-start]')) { if (!ui.starting) startGame(); return; }
+    if (t.closest('[data-start]')) { if (!ui.starting) { if (levelNow() === 'expert') startExpert(); else startGame(); } return; }
     if (t.closest('[data-daily]')) { if (!ui.starting) startDaily(); return; }
     if (t.closest('[data-rules]')) { openRules(); return; }
     if (t.closest('[data-stats]')) { openStats(); return; }
@@ -716,9 +790,11 @@
       table.room.act({ answer }).then(r => { if (!r.ok) { unbusy(); fxErr(); toast(r.message); renderGame(); } });
       return;
     }
+    if (expertWaits()) return; // a tap while the Expert is at it
     const before = table.state, printBefore = infoPrint(table.view(ME));
     try { table.act(ME, answer); } catch (e) { fxErr(); toast(e.message); return; }
     store.game.state = table.state;
+    if (expertWaits()) { store.game.undo = []; save(); resetSel(); expertTurn(); return; } // the screen changes when its turn is done
     const v = table.view(ME);
     // keep the step for Undo only while nothing new has been seen; anything revealed wipes the Undo list
     const g = store.game;
@@ -806,9 +882,11 @@
       case 'log': sheet('What happened', logHTML(v)); break;
       case 'quit':
         if (table.online) askLeave('online', v.over ? 'Leave this room?' : 'Leave this online game? A computer takes your seat.', 'Leave', leaveOnline);
-        else askLeave('g', 'Quit this game? It can\'t be resumed' + (store.game && !store.game.tutorial && !v.over && DP ? ' and counts as a loss in My stats.' : '.'), 'Quit', () => { if (!v.over) recordGame(); table = null; store.game = null; save(); resetSel(); renderPlay(); });
+        else if (expertDown()) confirmBox('Quit this game? Expert isn’t answering, so it is no loss.', 'Quit', () => leaveLocal(true));
+        else askLeave('g', 'Quit this game? It can\'t be resumed' + (store.game && !store.game.tutorial && !v.over && DP ? ' and counts as a loss in My stats.' : '.'), 'Quit', () => leaveLocal());
         break;
       case 'undo': undo(); break;
+      case 'exagain': expertTurn(true); renderPlay(); break;
       case 'new':
         if (table.online) { leaveOnline(); break; }
         table = null; store.game = null; save(); resetSel(); renderPlay(); break;
@@ -1173,7 +1251,8 @@
       if (p.kind === 'action' && !ui.sel) { const os = oppSummary(v); if (os) p2 = os; }
       if (p.kind === 'buy' && !s.hints) { const os = oppSummary(v); if (os) p2 = os; }
     } else {
-      p1 = 'Waiting for ' + esc(v.players[v.waitingOn != null ? v.waitingOn : v.cur].name) + '…';
+      if (expertFailed()) { p1 = 'Expert could not load'; p2 = 'Try again, or quit: it is no loss.'; }
+      else p1 = 'Waiting for ' + esc(v.players[v.waitingOn != null ? v.waitingOn : v.cur].name) + '…';
       if (table.online && table.snap.hostAway) p2 = 'The host’s connection dropped. Another player takes over in about a minute.';
       else if (table.online) p2 = 'Room ' + esc(table.snap.code);
     }
@@ -1257,7 +1336,7 @@
     });
 
     // buttons
-    let acts = '';
+    let acts = expertFailed() ? '<button class="btn primary" data-btn="exagain">Try again</button><button class="btn" data-btn="quit">Quit</button>' : '';
     const B = (k, label, cls, dis) => '<button class="btn ' + (cls || '') + '" data-btn="' + k + '"' + (dis ? ' disabled' : '') + '>' + label + '</button>';
     if (ending) acts = '';
     else if (v.over) acts = B('study', 'Study this game') + B('new', 'New game', 'primary');
@@ -1519,6 +1598,7 @@
     if (e.target.closest('[data-tutorial]')) { startTutorial(); return; }
     if (e.target.closest('[data-online]')) { if (!table) ui.online = true; showTab('play', true); if (table && !table.online) toast('Finish or quit the current game first'); return; }
     if (e.target.closest('[data-reset]')) confirmBox('Clear everything saved on this device?', 'Reset', () => {
+      if (expertDown() && PF) PF.cancel('g'); // it can't play: no loss this way either
       try { localStorage.removeItem(KEY); } catch (err) { /* ignore */ }
       location.reload();
     });

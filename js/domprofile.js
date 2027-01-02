@@ -10,15 +10,15 @@
   // difference = 400·log10(p / (1 − p)), rounded to 10, Easy anchored at 1200. Ladder of 2026-10-27 with Hard's
   // endgame look-ahead (6,000 games a pair): Medium beats Easy 76.8% (+208), Hard beats Medium 63.1% (+93) and
   // Easy 84.5% (+295): Hard = mean of 1501 and 1495. (Before the look-ahead: 59.9% / 82.3%, Hard 1470.)
-  const LEVELS = [{ id: 'easy', name: 'Easy', rating: 1200 }, { id: 'medium', name: 'Medium', rating: 1410 }, { id: 'hard', name: 'Hard', rating: 1500 }];
-  const RANK = { easy: 0, medium: 1, hard: 2 };
+  const LEVELS = [{ id: 'easy', name: 'Easy', rating: 1200 }, { id: 'medium', name: 'Medium', rating: 1410 }, { id: 'hard', name: 'Hard', rating: 1500 }, { id: 'expert', name: 'Expert', rating: 1560 }];
+  const RANK = { easy: 0, medium: 1, hard: 2, expert: 3 };
 
   const won = c => !!(c.last && c.last.won);
   const ex = c => (c.last && c.last.extra) || {};
   const ACH = [
     { id: 'first', title: 'First win', desc: 'Win a game of Dominion', test: c => c.stats.wins >= 1 },
     { id: 'medium', title: 'Landholder', desc: 'Win against Medium', test: c => won(c) && RANK[c.last.level] >= 1 },
-    { id: 'hard', title: 'Crowned', desc: 'Win against Hard', test: c => won(c) && c.last.level === 'hard' },
+    { id: 'hard', title: 'Crowned', desc: 'Win against Hard', test: c => won(c) && RANK[c.last.level] >= 2 },
     { id: 'table', title: 'Full table', desc: 'Win against 3 computers', test: c => won(c) && ex(c).opps >= 3 },
     { id: 'double', title: 'Double Province', desc: 'Buy 2 Provinces in one turn', test: c => ex(c).bestTurn >= 2 },
     { id: 'six', title: 'Six Provinces', desc: 'Own 6 Provinces at the end of a game', test: c => ex(c).provinces >= 6 },

@@ -1,0 +1,42 @@
+name: expert check
+# The Expert level's tests on GitHub, never on the site. Push to a branch expert-check/<name>.
+on:
+  push:
+    branches: ['expert-check/**']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - { name: unit, run: 'for t in engine ai edge fx gardens intrigue profile smart expert; do node tests/$t.test.js || exit 1; done; node tests/online.test.mjs' }
+          - { name: faults, run: 'node tools/expert-faults.js' }
+          - { name: expert-phone, browser: 1, run: 'ONLY=phone node tests/expert-ui.mjs shots' }
+          - { name: expert-laptop, browser: 1, run: 'ONLY=laptop node tests/expert-ui.mjs shots' }
+          - { name: time, browser: 1, run: 'node tests/expert-time.mjs' }
+          - { name: time-slowed, browser: 1, run: 'sudo systemd-run --scope -q -p CPUQuota=25% --uid=$(id -u) --setenv=HOME=$HOME --setenv=PATH=$PATH node tests/expert-time.mjs' }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - if: matrix.browser
+        name: Browsers
+        timeout-minutes: 12
+        run: |
+          mkdir -p ~/.claude/tools && cd ~/.claude/tools && npm init -y >/dev/null && npm i playwright >/dev/null
+          npx playwright install --with-deps chromium webkit >/dev/null
+      - name: Run
+        run: |
+          set -o pipefail
+          mkdir -p shots
+          (${{ matrix.run }}) 2>&1 | tee report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'check-${{ matrix.name }}', path: "report.txt\nshots", retention-days: 14 }
