@@ -20,3 +20,7 @@ Plans play without look-ahead, as the live recipe does.
 ## Log
 - Table: `gardens-run/mix1`, run 53306098412 (3 minutes), 13,200 matchups, kept in `tools/gardens/mixtable/`. Without floors the best mix is even against every kept counter-plan (worst 50.2%),
   but gets only 49% against the best plan that isn't a Gardens rush, where the live recipe gets about 84%. That would make Hard weaker against ordinary play, hence rule 5.
+- With the floors: 9 recipes, worst kept counter-plan 50.7%, 89.8 / 80.0 / 77.3% against Big Money / Medium's plan / the best other plan (live recipe alone: 59.6% worst, 97.7 / 83.8 / 81.0).
+  So even a good mix costs some points against ordinary play. Development numbers, picked on the same table.
+- `gardens-run/mix2`, run 53306612413: rule 3, 4 lanes × 25 minutes. Next: pool its `n-*.json` into `mixtable/`, play the lanes' new plans against each other, solve, copy the new plans into
+  `mixfield.json`, commit, then the test (4 parts, `--searches 2`).
