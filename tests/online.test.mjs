@@ -139,4 +139,51 @@ const clone = x => JSON.parse(JSON.stringify(x));
   ok('junk options give a valid preset game');
 }
 
+// 8. "Hard" is the same computer online and offline (js/app.js startGame): same plan, same whole games, move for move.
+//    And a new host gets Hard's look-ahead choices with the room, so it replays the game without working them out again.
+{
+  const Bots = require('../js/bots.js');
+  let games = 0, looks = 0, recomputed = 0;
+  for (const [i, n] of [[0, 2], [1, 2], [2, 3], [1, 4]]) {
+    const kingdom = KINGDOMS[i], plan = Sim.quickPlan(kingdom), seats = [{ kind: 'human', name: 'A' }].concat(Array.from({ length: n - 1 }, () => ({ kind: 'computer' })));
+    let s = game.setup(n, { kingdom, level: 'hard', plan }, mulberry(60 + i), seats);
+    const best = Sim.forTable(plan, n), hard = Sim.hardFor(best); // as startGame does it
+    assert.deepEqual(s.setup.players.slice(1).map(p => p.bot), Array(n - 1).fill(hard));
+    assert.ok(hard.smart);
+    let off = Engine.newGame({ seed: s.setup.seed, kingdom, edition: 2, players: s.setup.players.map((p, j) => (j ? { name: p.name, bot: hard } : { name: p.name })), advisor: best, maxRounds: 80 });
+    const me = Sim.mediumFor(kingdom);
+    while (!game.isOver(s)) {
+      const g = Engine.materialize(off), answer = Bots.decide(g.pending, g, Object.assign({}, g.players[0], { bot: me }));
+      off = Engine.apply(off, { seat: 0, answer });
+      s = game.apply(clone(s), 0, { answer });
+    }
+    const a = Engine.materialize(off), b = Engine.materialize(s);
+    assert.deepEqual(b.log, a.log); assert.deepEqual(b.result, a.result); games++;
+    // a new host: fresh modules that remember nothing
+    const files = ['cards', 'odds', 'bots', 'engine', 'strength-data', 'sim', 'online-game'].map(f => require.resolve('../js/' + f + '.js')), kept = files.map(f => require.cache[f]);
+    files.forEach(f => { delete require.cache[f]; });
+    const G2 = require('../js/online-game.js').game, B2 = require('../js/bots.js');
+    files.forEach((f, j) => { if (kept[j]) require.cache[f] = kept[j]; else delete require.cache[f]; });
+    assert.notEqual(B2, Bots);
+    const before = clone(s);
+    looks += Object.keys(s.look || {}).length;
+    B2.ROLL.stats = () => { recomputed++; }; // called once for every look-ahead that is really worked out
+    assert.deepEqual(G2.publicView(before).result, a.result);
+  }
+  assert.ok(looks >= 4, looks + ' look-ahead choices'); assert.equal(recomputed, 0, recomputed + ' choices worked out again by the new host');
+  ok('online Hard plays ' + games + ' whole games move for move like offline Hard; ' + looks + ' look-ahead choices travel with the room');
+}
+
+// 9. A room that was started before this (Hard with its plain plan, no `look`) goes on exactly as it was.
+{
+  const kingdom = KINGDOMS[0], best = Sim.forTable(Sim.quickPlan(kingdom), 2), me = Sim.mediumFor(kingdom);
+  let s = Engine.newGame({ seed: 77, kingdom, edition: 2, players: [{ name: 'A', bot: null }, { name: 'Hard', bot: best }], advisor: best, maxRounds: 80 }), t = s;
+  while (!game.isOver(s)) {
+    const g = Engine.materialize(t), answer = require('../js/bots.js').decide(g.pending, g, Object.assign({}, g.players[0], { bot: me }));
+    t = Engine.apply(t, { seat: 0, answer }); s = game.apply(clone(s), 0, { answer });
+  }
+  assert.deepEqual(clone(s), clone(t)); assert.ok(!('look' in s));
+  ok('a room from before plays on unchanged');
+}
+
 console.log(pass + ' passed');
