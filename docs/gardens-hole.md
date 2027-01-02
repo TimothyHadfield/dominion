@@ -2,7 +2,7 @@
 
 ## WHERE IT STANDS (2027-01-02, the fix is built, the counted bars are started)
 **The fix:** a new recipe for the Workshop / Gardens rush in `gardens()` in `js/sim.js`, for Workshop only. `js/bots.js` is untouched. Rules in order: Province;
-Duchy once an Estate pile drop to 7 shows the race; Gardens once 4 Workshops are gone; Workshop up to 2; Duchy; Estate once 7 Workshops are gone; Silver up to 7;
+Duchy once the Estate pile is at 7 or less; Gardens once 4 Workshops are gone; Workshop up to 2; Duchy; Estate once 7 Workshops are gone; Silver up to 7;
 Gardens; Estate once 4 Gardens are left; Copper. Also changed: the plan cache number (`PLAN_V` 4), the rush's number in `js/strength-data.js`
 (95.6% against Big Money, was 88.5%), version stamps (build 34).
 
@@ -16,7 +16,7 @@ all older suites pass (26 + 4 + 12 + 17 + 32 + 6 + 14 + 7).
 **3 and 4 players** (`multi.js 8 7501 24`, 8 kingdoms, small): among Mediums the new rush wins 84% at 3 (old rush 95%) and 64% at 4 (old 79%); among old rushes 77% and 46%
 (even share 33% and 25%). So with more than 2 players it gives up something against money players. No bar covers this: for the auditor to judge.
 
-**Playing:** `gardens-run/bars` with `{"step":"bars"}`, started ONCE. Read its `verdict` job once. Then: the auditor; nothing goes to main before that.
+**Playing:** run 53285989160, `gardens-run/bars` with `{"step":"bars"}`, started ONCE. Read its `verdict` job once. Then: the auditor; nothing goes to main before that.
 
 **Step 1 is complete** (run 53279264813): without Workshop there is no hole. found6 on `helper`, found5 and found6 on `nohelper`: 0 of 800 games each; plan searches
 1202 and 1203: 0 holes in 12 kingdoms, means 43.3% and 44.1%.
