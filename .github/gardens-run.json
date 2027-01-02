@@ -1,0 +1,1 @@
+{"step":"dev","jobs":[["mix.js grow --in tools/gardens/mixtable --seed 7661 --minutes 25 --out out/n-0.json","mix.js grow --in tools/gardens/mixtable --seed 7662 --minutes 25 --out out/n-1.json","mix.js grow --in tools/gardens/mixtable --seed 7663 --minutes 25 --out out/n-2.json","mix.js grow --in tools/gardens/mixtable --seed 7664 --minutes 25 --out out/n-3.json"]]}
