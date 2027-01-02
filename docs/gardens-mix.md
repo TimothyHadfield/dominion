@@ -1,6 +1,10 @@
 # Mixing Gardens recipes for live Hard, 2 players (branch `hard-gardens-mix`, 2027-01)
 
 ## WHERE IT STANDS
+**DROPPED 2027-01-02, by the lead's rule** ("drop it if it costs points against money plans"): on the development table the best mix gets 89.8 / 80.0 / 77.3% against Big Money / Medium's plan /
+the best other plan, the live recipe alone 97.7 / 83.8 / 81.0%. The counter search (run 53306612413) was cancelled unread and the counted test (seed 5901) was never played, so nothing is known about
+how a mix holds against fresh counter-plans. The live recipe stays as it is, with its 57% counter.
+
 Lowest priority, at most 2 job-hours in all, 1 job at a time, tools only: **nothing in `js/` changes here.** Ordered by the auditor and the lead on 2027-01-02 as a cheap extra.
 
 **The problem:** with Gardens + Workshop live Hard always plays the same recipe, and a counter-plan found by searching against it (`field.json` M12stress4) wins 57.3%.
