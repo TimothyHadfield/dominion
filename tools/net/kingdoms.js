@@ -26,6 +26,14 @@ function kingdom(split, seed, i, must) {
   }
   throw new Error('no kingdom for split ' + split);
 }
+// group: both = with Gardens and Workshop, rest = not both of them, any = every kingdom
+function grouped(group, split, seed, i) {
+  if (group === 'any') return kingdom(split, seed, i);
+  if (group === 'both') return kingdom(split, seed, i, ['Gardens', 'Workshop']);
+  if (group !== 'rest') throw new Error('unknown group ' + group);
+  for (let j = 0; j < 100; j++) { const k = kingdom(split, seed + 100000 * j, i); if (!(k.includes('Gardens') && k.includes('Workshop'))) return k; }
+  throw new Error('no kingdom');
+}
 // Frozen Hard's plans for a kingdom, best first (the same search the site runs). Kept in memory per process.
 const plans = new Map();
 function hardPlans(k) {
@@ -36,4 +44,4 @@ function hardPlans(k) {
   }
   return plans.get(key);
 }
-module.exports = { POOL, splitOf, kingdom, hardPlans };
+module.exports = { POOL, splitOf, kingdom, grouped, hardPlans };

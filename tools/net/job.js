@@ -13,6 +13,36 @@ const SIZE = {
   final: { jobs: 3, kingdoms: 100, pairs: 5, seed: 404 }, // kingdoms per process: 3 x 4 x 100 = 1,200
   bench: { kingdoms: 10, pairs: 5, seed: 505, holeSeed: 606, holeKingdoms: 3, tries: 40, holePairs: 10, confirm: 100 }, // kingdoms per process (and partner); a hole check plays about 1,000 pairs a kingdom
 };
+// Self-play (docs/neural-computer-plan.md, "Self-play"). Kingdoms are per process; seeds get the round number added.
+const SELF = {
+  nets: 'tools/net/nets/round', margin: 0.02,
+  holes: { both: 3, rest: 6, seedBoth: 1701, seedRest: 1801, tries: 40, pairs: 10, confirm: 100 }, // before round 1: 12 + 24 kingdoms
+  price: { kingdoms: 8, games: 16, seed: 1000 },
+  data: { jobs: 8, kingdoms: 60, seed: 1100, minutes: 150 }, val: { kingdoms: 15, games: 8, seed: 1200 },
+  train: { epochs: 10, lr: 0.0005, h1: 256, h2: 128 },
+  test: { prev: 100, hard: 50, pairs: 5, saved: 5, seedPrev: 1310, seedHard: 1320, seedSaved: 1330, both: 2, rest: 2, seedBoth: 1340, seedRest: 1350 },
+};
+function self(c, four, out) {
+  const r = c.round, prev = SELF.nets + (r - 1) + '.json', H = SELF.holes, t = SELF.test;
+  if (!(r >= 0 && r <= 2)) throw new Error('net-run.json: round 0, 1 or 2');
+  const holes = (net, group, seed, n) => four(q => ['holes.js', '--target', net + ':' + SELF.margin, '--split', 'val', '--group', group, '--seed', seed, '--from', q * n, '--to', (q + 1) * n, '--tries', H.tries, '--pairs', H.pairs, '--confirm', H.confirm, '--saved', 1, '--out', 'out/holes-' + group + '-' + q + '.json']);
+  const play = (split, seed, a, n, games, id) => ['selfplay.js', '--net', prev, '--split', split, '--seed', seed + r, '--from', a, '--to', a + n, '--games', games, '--minutes', SELF.data.minutes, '--out', 'out/' + id + '.bin'];
+  if (c.step === 'sp-holes') for (const g of ['both', 'rest']) out.push({ name: 'holes-' + g, run: holes('net:' + SELF.nets + r + '.json', g, g === 'both' ? H.seedBoth : H.seedRest, H[g]) });
+  else if (c.step === 'sp-price') out.push({ name: 'data-price', run: four(q => play('train', SELF.price.seed, q * SELF.price.kingdoms, SELF.price.kingdoms, SELF.price.games, 'p-' + q)) });
+  else if (c.step === 'sp-data') {
+    const d = SELF.data, g = need(c, 'games');
+    for (let j = 0; j < d.jobs; j++) out.push({ name: 'data-self-' + j, run: four(q => play('train', d.seed, (j * CORES + q) * d.kingdoms, d.kingdoms, g, 's-' + j + '-' + q)) });
+    out.push({ name: 'data-val', run: four(q => play('val', SELF.val.seed, q * SELF.val.kingdoms, SELF.val.kingdoms, SELF.val.games, 'v-' + q)) });
+  } else if (c.step === 'sp-train') {
+    need(c, 'dataRun');
+    out.push({ name: 'nets', run: [['train.js', '--data', 'in', '--val', 'in', '--init', prev, '--lr', SELF.train.lr, '--epochs', SELF.train.epochs, '--h1', SELF.train.h1, '--h2', SELF.train.h2, '--seed', 10 + r, '--out', 'out/round' + r + '.json']] });
+  } else if (c.step === 'sp-test') {
+    need(c, 'trainRun');
+    const net = 'net:in/nets/round' + r + '.json:' + SELF.margin, arena = (a, b, seed, n, id) => four(q => ['arena.js', '--a', a, '--b', b, '--split', 'val', '--seed', seed + r, '--from', q * n, '--to', (q + 1) * n, '--pairs', t.pairs, '--quiet', 1, '--out', 'out/' + id + '-' + q + '.json']);
+    out.push({ name: 'test-games', run: arena(net, 'net:' + prev + ':' + SELF.margin, t.seedPrev, t.prev, 'prev').concat(arena(net, 'hard', t.seedHard, t.hard, 'hard'), arena('saved', net, t.seedSaved, t.saved, 'saved')) });
+    out.push({ name: 'test-holes', run: holes(net.replace(/:[^:]*$/, ''), 'both', t.seedBoth + r, t.both).concat(holes(net.replace(/:[^:]*$/, ''), 'rest', t.seedRest + r, t.rest)) });
+  } else throw new Error('unknown step ' + c.step);
+}
 const T = 'tools/net/';
 function need(c, k) { if (c[k] == null || c[k] === '') throw new Error('net-run.json: this step needs "' + k + '"'); return c[k]; }
 function parts(c, size) {
@@ -41,16 +71,16 @@ function parts(c, size) {
     const d = Z.bench, r = q => ['--seed', d.seed, '--from', q * d.kingdoms, '--to', (q + 1) * d.kingdoms, '--pairs', d.pairs, '--quiet', 1];
     out.push({ name: 'bench-partners', run: four(q => ['arena.js', '--a', 'partners', '--b', 'hard', '--split', 'any'].concat(r(q), ['--out', 'out/p-' + q + '.json'])) });
     out.push({ name: 'bench-holes', run: four(q => ['holes.js', '--target', 'hard', '--split', 'val', '--seed', d.holeSeed, '--from', q * d.holeKingdoms, '--to', (q + 1) * d.holeKingdoms, '--tries', d.tries, '--pairs', d.holePairs, '--confirm', d.confirm]) });
-  } else throw new Error('unknown step ' + c.step);
+  } else self(c, four, out);
   return out.map(p => ({ name: p.name, run: p.run.map(a => a.map(String)) }));
 }
 // which files of the earlier run a step needs, and how many kingdoms the pooled result must have (0 = no verdict)
 function info(c, size) {
   const Z = size || SIZE;
-  return { step: c.step, from: String(c.step === 'train' ? c.dataRun : c.trainRun || ''), want: c.step === 'train' ? 'data-*' : 'nets',
+  return { step: c.step, from: String(/train$/.test(c.step) ? c.dataRun : c.trainRun || ''), want: /train$/.test(c.step) ? 'data-*' : 'nets',
     merge: c.step === 'final' ? Z.final.jobs * CORES * Z.final.kingdoms : c.step === 'dev' ? CORES * Z.dev.kingdoms : c.step === 'bench' ? CORES * Z.bench.kingdoms : 0 };
 }
-module.exports = { parts, info, SIZE, CORES };
+module.exports = { parts, info, SIZE, SELF, CORES };
 
 if (require.main === module) {
   const c = JSON.parse(fs.readFileSync('.github/net-run.json', 'utf8')), size = c.tiny ? require('./tiny.js') : SIZE; // tiny = the rehearsal: the same steps, minutes instead of hours

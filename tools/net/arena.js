@@ -1,6 +1,6 @@
 // Arena: computer a against computer b, 2 players, every seed played twice with the seats swapped.
 // Run: node tools/net/arena.js --a net:net.json:0.01 --b hard --split val --seed 11 --from 0 --to 20 --pairs 10 --out r.json
-//   computers: hard | net:<weights>:<margin> | rollouts:<n>:<margin> | <partner id from partners.js>
+//   computers: hard | net:<weights>:<margin> | rollouts:<n>:<margin> | <partner id from partners.js> | saved:<id from saved.json>
 //   --split final|val|train|any   which kingdoms (kingdoms.js); --look 0 turns Hard's endgame look-ahead off for both
 //   --a partners plays every partner in turn against b
 // Any illegal answer stops the run with exit code 2. Results of several jobs: node tools/net/merge.js <folder>
@@ -11,6 +11,7 @@ const K = require('./kingdoms.js');
 const P = require('./player.js');
 const PARTNERS = require('./partners.js');
 const N = require('./net.js');
+const SAVED = require('./saved.js');
 const { pair, IllegalMove } = require('./seat-game.js');
 const { summary, show } = require('./stats.js');
 
@@ -19,6 +20,7 @@ function maker(spec) {
   if (kind === 'hard') return { needs: [], make: P.hardBot };
   if (kind === 'net') { const net = N.load(x), m = Number(y); if (!(m >= 0)) throw new Error('net needs a margin'); return { needs: [], make: k => P.netBot(k, net, m) }; }
   if (kind === 'rollouts') return { needs: [], make: k => P.rolloutBot(k, Number(x), Number(y)) };
+  if (kind === 'saved') { const s = SAVED.LIST.find(q => q.id === x); if (!s) throw new Error('unknown saved plan ' + x); return { needs: Array.from(new Set(s.buy.map(r => r.card))).filter(c => K.POOL.indexOf(c) >= 0), make: () => SAVED.bot(s) }; }
   const p = PARTNERS.find(q => q.id === kind);
   if (!p) throw new Error('unknown computer ' + spec);
   return { needs: p.needs, make: () => p.bot };
@@ -42,7 +44,7 @@ module.exports = { run, maker };
 
 if (require.main === module) {
   const o = require('./args.js')(process.argv, { a: 'hard', b: 'hard', split: 'any', seed: 1, from: 0, to: 10, pairs: 5, look: 1, out: '', quiet: 0 });
-  const t0 = Date.now(), list = o.a === 'partners' ? PARTNERS.map(p => p.id) : [o.a], all = [];
+  const t0 = Date.now(), list = o.a === 'partners' ? PARTNERS.map(p => p.id) : o.a === 'saved' ? SAVED.LIST.map(s => 'saved:' + s.id) : [o.a], all = [];
   try {
     for (const a of list) {
       const r = run(Object.assign({}, o, { a }), o.quiet ? null : console.log);

@@ -14,6 +14,8 @@ const F = [ // [fault, file, code now, faulty code, test]
   ['teacher in a real game keeps the real hidden cards', 'player.js', 'n, h, true)', 'n, h, false)', 'computers themselves'],
   ['rollout uses up the real Supply', 'rollout.js', 's.supply = Object.assign({}, g.supply)', 's.supply = g.supply', 'rollouts: right'],
   ['rollout counts the rival\'s wins', 'rollout.js', 'w.indexOf(p.i) >= 0', 'w.indexOf(1 - p.i) >= 0', 'rollouts: right'],
+  ['self-play: the rival plays as me', 'rollout.js', 'bot: each ? each[o.i] : bot', 'bot: mine', 'self-play rollouts'],
+  ['self-play: my later buys are the plan\'s', 'rollout.js', 'bot: each ? each[o.i] : bot', "bot: each ? (o.i === p.i ? Object.assign({}, each[o.i], { decide: undefined }) : each[o.i]) : bot", 'self-play rollouts'],
   ['gradient forgets a layer', 'train.js', 't += g2[k] * w2[o + k]', 't += g2[k]', 'trainer: its gradient'],
   ['interval counts games as independent', 'stats.js', 'half = 1.96 * sd / Math.sqrt(n)', 'half = 1.96 * 0.5 / Math.sqrt(2 * rows.reduce((a, r) => a + r.pairs, 0))', 'interval counts'],
   ['a job counted twice', 'merge.js', 'new Set(m.rows.map(r => r.i)).size !== m.rows.length', 'false', 'interval counts'],

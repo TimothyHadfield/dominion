@@ -50,6 +50,8 @@ function bestOf(d, ch, move, margin) {
 function netBot(k, net, margin) {
   return withPicker(k, 'net', (g, p, plan, move, ch, v) => bestOf(net.run(X.encode(v, plan, move)).d, ch, move, margin));
 }
+// the same computer without the endgame look-ahead: how it plays in self-play games and inside their rollouts
+const quick = bot => Object.assign({}, bot, { look: false });
 function rolloutBot(k, n, margin) {
   return withPicker(k, 'rollouts', (g, p, plan, move, ch) => {
     // fair: seeded from public facts only, and the rival's whole unplayed deck is dealt again
@@ -60,4 +62,4 @@ function rolloutBot(k, n, margin) {
     return bestOf(d, ch, move, margin);
   });
 }
-module.exports = { hardBot, netBot, rolloutBot, endgame, plain, planMove, bestOf };
+module.exports = { quick, hardBot, netBot, rolloutBot, endgame, plain, planMove, bestOf };

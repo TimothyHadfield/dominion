@@ -1,0 +1,5 @@
+[
+{"id":"one-workshop","from":"auditor probe 2027-01-02","buy":[{"card":"Province"},{"card":"Workshop","upTo":1},{"card":"Gardens"},{"card":"Workshop","upTo":8},{"card":"Duchy","pileLE":["Gardens",0]},{"card":"Workshop","upTo":10},{"card":"Estate"},{"card":"Copper"}]},
+{"id":"bench5","from":"bench run 53267765218","buy":[{"card":"Province"},{"card":"Festival","upTo":1},{"card":"Gardens"},{"card":"Workshop","upTo":8},{"card":"Duchy","pileLE":["Gardens",0]},{"card":"Workshop","upTo":10},{"card":"Estate","pileLE":["Gardens",2]},{"card":"Copper","upTo":2}]},
+{"id":"bench6","from":"bench run 53267765218","buy":[{"card":"Province"},{"card":"Gardens"},{"card":"Workshop","upTo":8},{"card":"Duchy","pileLE":["Gardens",0]},{"card":"Workshop","upTo":10},{"card":"Estate","pileLE":["Gardens",2]},{"card":"Silver","upTo":2},{"card":"Copper","upTo":4}]}
+]

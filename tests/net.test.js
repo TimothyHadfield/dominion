@@ -115,6 +115,30 @@ t('rollouts: right at a known ending, and they leave the real game alone', () =>
   });
   assert.ok(n > 5);
 });
+t('self-play rollouts: two seats, each playing as itself; the old labels when both follow the plan', () => {
+  const idle = plan => Object.assign({}, plan, { decide: (req, g, p) => (req.kind === 'buy' ? null : B.decide(req, g, p)) });
+  const net = P.quick(P.netBot(KS[0], new Net(new Trainer({ h1: 16, h2: 8, seed: 3 }).file()), 0)); let n = 0, won = 0, lost = 0, all = 0;
+  atBuys(KS[0], 6, (g, p, plan) => {
+    const ch = X.choices(X.publicView(g, p.i), P.planMove(plan, g, p)).slice(-3), before = JSON.stringify([g.supply, g.players.map(o => [o.hand, o.draw, o.discard, o.play])]);
+    assert.deepStrictEqual(R.label(g, p, [plan, plan], ch, 3, 11, false), R.label(g, p, plan, ch, 3, 11, false)); n++;
+    R.label(g, p, [net, plan], ch, 1, 11, false); assert.strictEqual(JSON.stringify([g.supply, g.players.map(o => [o.hand, o.draw, o.discard, o.play])]), before);
+    if (g.round > 2) return; // early on, whoever never buys loses for certain
+    all += 3 * ch.length; won += R.label(g, p, [plan, idle(plan)], ch, 3, 11, false).reduce((a, b) => a + b, 0); lost += R.label(g, p, [idle(plan), plan], ch, 3, 11, false).reduce((a, b) => a + b, 0);
+  });
+  assert.ok(n > 5 && all > 0); assert.strictEqual(won, all, 'the rival does not play as itself: ' + won + ' of ' + all); assert.strictEqual(lost, 0, 'I do not play as myself: ' + lost);
+  return n + ' positions';
+});
+t('self-play data: the same twice, all four kinds of rival, labels for the plan\'s card and at most 7 cards', () => {
+  const SP = require(T0 + '/selfplay.js'), net = new Net(new Trainer({ h1: 16, h2: 8, seed: 3 }).file()), get = () => { const rs = [], r = SP.make(net, 'train', 31, 0, 6, 8, { k: 1, label: 0.1 }, x => rs.push(...x)); return [Buffer.concat(rs), r]; };
+  const [a, r] = get(), [b] = get(); assert.ok(a.equals(b)); assert.ok(r.rivals.net > r.rivals.hard && r.rivals.hard > 0 && r.rivals.money > 0, JSON.stringify(r.rivals));
+  const G = ['Gardens', 'Workshop'].concat(KS[0].filter(c => c !== 'Workshop').slice(0, 8)), kinds = new Set(); for (let i = 0; i < 40; i++) kinds.add(SP.gameRecords(G, 1, i * 7 + 1, net, Object.assign({}, SP.DEFAULTS, { k: 1, label: 0 })).kind); assert.ok(kinds.has('saved'), 'never met a saved plan');
+  for (let o = 0; o < a.length; o += D.REC) { const L = a.subarray(o + X.SIZE, o + X.SIZE + X.ACTS), t = L.filter(q => q !== 255).length; assert.ok(t >= 2 && t <= 7); assert.ok(L[a[o + X.SIZE + X.ACTS]] !== 255); }
+  return r.records + ' positions, rivals ' + JSON.stringify(r.rivals);
+});
+t('training can go on from a net: before the first step it answers exactly as that net', () => {
+  const a = new Trainer({ h1: 16, h2: 8, seed: 3 }).file(), b = new Trainer({ h1: 16, h2: 8, seed: 9, init: a }).file(), c = new Trainer({ h1: 16, h2: 8, seed: 9 }).file();
+  assert.strictEqual(a.w, b.w); assert.notStrictEqual(a.w, c.w); assert.throws(() => new Trainer({ h1: 12, h2: 8, init: a }), /another shape/);
+});
 t('trainer: its gradient matches the slope measured by nudging weights', () => {
   const o = { k: 4, label: 1, eps: 0.3, wildGames: 0 }, recs = D.gameRecords(KS[0], 1, 12, o), data = D.wrap(recs, recs.length, { k: 4, split: 'train' });
   const T = new Trainer({ h1: 12, h2: 7, seed: 2 }); for (let i = 0; i < T.p[4].length; i++) T.p[4][i] *= 30;

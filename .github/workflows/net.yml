@@ -53,7 +53,8 @@ jobs:
           WANT: ${{ fromJSON(needs.plan.outputs.cfg).want }}
         run: |
           mkdir -p in
-          gh run download "$FROM" -R "$GITHUB_REPOSITORY" -p "$WANT" -D in
+          # several runs (the price job and the data jobs): "id id"
+          for r in $FROM; do if [ "$WANT" = nets ]; then d=in; else d=in/$r; fi; gh run download "$r" -R "$GITHUB_REPOSITORY" -p "$WANT" -D "$d"; done
           # a pattern that matches one artifact may unpack without its own folder
           if [ "$WANT" = nets ] && [ ! -d in/nets ]; then mkdir in/nets; mv in/*.json in/nets/; fi
           ls -laR in

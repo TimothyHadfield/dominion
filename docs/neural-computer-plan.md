@@ -29,6 +29,33 @@ target), against the partners, against the fixed Hard, its speed on a phone, and
 Written before `final` was read, for explanation only (it can't change pass or fail): also split the final kingdoms into those with both Gardens and
 Workshop and the rest, because frozen Hard has a known hole in the first group and the net may be earning part of its share there.
 
+## SELF-PLAY (ordered 2027-01-02 after the auditor read the pilot: GO WITH CHANGES). Written before its first game
+**Why:** the auditor's small uncounted probe (4 Gardens + Workshop val kingdoms, 80 games a pairing) found fixed plans that beat the net: "1 Workshop, then
+Gardens" 93%, the bench's found plan 76%. Big Money got 30% against the net (7.5% against Hard). The opponent "Hard" stays the frozen one; the Gardens fix isn't mixed in.
+
+**Order:** (1) hole check on the pilot's net; every plan that beats it is saved in `tools/net/saved.json`. (2) Price ONE data job; report before going on if a round
+would cost over 15 job-hours. (3) Round 1: data, training, tests, hole search. **(4) Stop and report: the auditor reads round 1 before round 2.** At most two rounds,
+inside the 33.7 job-hours left of 40.
+
+**How a round learns** (`tools/net/selfplay.js`): the current net plays. Rival: the same net 60%, frozen Hard's plan 20%, a saved plan or Big Money 20% (a saved plan in 3 of 4 of
+those games when one fits the kingdom). At half of the net's buys before the endgame, 7 cards are tried (the plan's, the net's 3 best, 3 at random), 10 futures each with the same
+shuffles for every card; in the futures the net plays on as the net and the rival as itself. No endgame look-ahead inside data games or futures (too slow; the tests do have it).
+10% random buys, 50% in a tenth of the games. Training goes on from the current net (`--init`), 10 passes, learning rate 0.0005, only on the new round's positions.
+Inputs, size and margin (0.02) as in the pilot. Dropped: the shuffled, no-derived, teacher and margin runs.
+
+| Step (`.github/net-run.json`) | Sizes | Seeds (+ round number where marked) |
+|---|---|---|
+| `{"step":"sp-holes","round":0}` | 12 val kingdoms with Gardens + Workshop, 24 others; 40 tries × 10 pairs, best find replayed on 100 new pairs | 1701, 1801 |
+| `{"step":"sp-price","round":1}` | 1 job: 32 train kingdoms × 16 games; its positions are used for training too | 1000+ |
+| `{"step":"sp-data","round":1,"games":G}` | 8 jobs: 1,920 train kingdoms × G games; 1 job: 60 val kingdoms × 8 games | 1100+, 1200+ |
+| `{"step":"sp-train","round":1,"dataRun":"<price id> <data id>"}` | 1 job | 11, 12 (weights order) |
+| `{"step":"sp-test","round":1,"trainRun":"<id>"}` | 2 jobs, val kingdoms: 4,000 games against the previous net (400 kingdoms × 5 pairs), 2,000 against Hard (200 × 5), every saved plan (20 × 5 each); fresh hole search on 8 + 8 kingdoms | 1310+, 1320+, 1330+, 1340+, 1350+ |
+| the next counted final, only after the last round and the auditor's go | `final` kingdoms | 1404 |
+
+**G** = the largest whole number up to 24 that keeps the eight data jobs at 11 job-hours or less by the price job's measured time.
+**Stop** if a round's lower bound against the previous net is 50% or less; if after round 2 any plan still beats the net above 55% with a lower bound above 50%; or at 40 job-hours in all.
+"Beats the net" = above 55% on the replay with its lower bound above 50%.
+
 ## AUDITOR'S CHANGE, 2027-01-01 (overrides the old text below wherever they differ; the old text is kept unchanged)
 Status now: phase 0 tools and the network pilot are built on branch `neural-computer` (`tools/net/`, `tests/net.test.js`,
 `.github/workflows/net.yml`). No counted game played, no GitHub run started, nothing on the site.

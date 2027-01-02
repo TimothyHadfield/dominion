@@ -20,6 +20,11 @@ class Trainer {
     this.p = [init(a * b, Math.sqrt(2 / 60)), new Float32Array(b), init(b * c, Math.sqrt(2 / b)), new Float32Array(c), init(c * d, 0.01), new Float32Array(d)];
     this.g = this.p.map(w => new Float32Array(w.length)); this.m = this.p.map(w => new Float32Array(w.length)); this.s = this.p.map(w => new Float32Array(w.length));
     this.t = 0;
+    if (o.init) { // go on from an earlier net of the same shape
+      const f = typeof o.init === 'string' ? JSON.parse(fs.readFileSync(o.init, 'utf8')) : o.init, all = Buffer.from(f.w, 'base64'), w = new Float32Array(all.buffer.slice(all.byteOffset, all.byteOffset + all.length));
+      if (f.encV !== X.ENC_V || f.names !== nameKey() || f.sizes.join() !== this.sizes.join()) throw new Error('the start net has another shape or other inputs');
+      let at = 0; for (const q of this.p) { q.set(w.subarray(at, at + q.length)); at += q.length; }
+    }
     this.h1 = new Float32Array(b); this.h2 = new Float32Array(c); this.out = new Float32Array(d);
     this.g1 = new Float32Array(b); this.g2 = new Float32Array(c); this.go = new Float32Array(d);
     this.nz = new Int32Array(a); this.nv = new Float32Array(a); this.nn = 0;
@@ -163,16 +168,18 @@ module.exports = { Trainer, evaluate, scoresOnly, shuffled };
 
 if (require.main === module) {
   const data = require('./data.js'), { Net } = require('./net.js');
-  const a = require('./args.js')(process.argv, { data: 'data', val: 'val', out: 'net.json', epochs: 12, h1: 256, h2: 128, lr: 1e-3, seed: 1, noDerived: 0, max: 0, shuffle: 0 });
+  const a = require('./args.js')(process.argv, { data: 'data', val: 'val', out: 'net.json', epochs: 12, h1: 256, h2: 128, lr: 1e-3, seed: 1, noDerived: 0, max: 0, shuffle: 0, init: '' });
   let D = data.load(a.data, 'train', a.max || undefined); const V = data.load(a.val, 'val');
   if (a.shuffle) D = shuffled(D, 5);
   console.log('training positions', D.n, 'held-out', V.n);
+  const MARGINS = [0, 0.005, 0.01, 0.02, 0.03, 0.05], before = a.init ? evaluate(V, (n => x => n.run(x))(require('./net.js').load(a.init)), MARGINS) : undefined;
   const t0 = Date.now(), T = new Trainer(a), hist = [];
   T.fit(D, (e, lv, lb) => { const s = { epoch: e, value: +lv.toFixed(4), buys: +lb.toFixed(4), min: +((Date.now() - t0) / 60000).toFixed(1) }; hist.push(s); console.log(JSON.stringify(s)); });
-  const net = new Net(T.file()), ev = evaluate(V, x => net.run(x), [0, 0.005, 0.01, 0.02, 0.03, 0.05]);
-  const info = { args: a, trained: D.n, hist, heldOut: ev, scoresOnlyLogLoss: scoresOnly(D, V) };
+  const net = new Net(T.file()), ev = evaluate(V, x => net.run(x), MARGINS);
+  const info = { args: a, trained: D.n, hist, heldOut: ev, heldOutStartNet: before, scoresOnlyLogLoss: scoresOnly(D, V) };
   fs.mkdirSync(path.dirname(path.resolve(a.out)), { recursive: true });
   fs.writeFileSync(a.out, JSON.stringify(T.file(info)));
   fs.writeFileSync(a.out.replace(/\.json$/, '') + '-report.json', JSON.stringify(info, null, 1));
   console.log(JSON.stringify(info.heldOut), 'scores only', info.scoresOnlyLogLoss);
+  if (before) console.log('the start net on the same positions ' + JSON.stringify(before));
 }
