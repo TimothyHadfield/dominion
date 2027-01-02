@@ -26,6 +26,8 @@ least 2 points of winning chance more. **In kingdoms with both Gardens and Works
 - Plans searched to beat it, 24 other kingdoms (run 53306945436): passed its bar (none above 55% with the lower bound above 50%). The worst, 55.5% [48.4, 62.6], was played
   again 2,000 times (run 53316192058): 50.1% [48.1, 52.2], no hole. The other 23 are below 50%, average of all 23.1%.
 - In Gardens + Workshop kingdoms the strongest known counter-plan gets 57.3%: the same as against Hard.
+- **Known weakness: engines.** A rival that builds an engine and plays it well beats the Expert 67.4% [62.4, 72.4] in kingdoms with Village, cards that draw and an extra buy (23% of all random ones),
+  76.3% where Chapel or Sentry is there too (run 53326571673, 1,152 games). It calculates better than a person, so that is no forecast for people. Against Hard it gets 73.1%.
 
 ## Bars for the page (the lead's order of 2027-01-02, written here before its timing run)
 | What | Bar |
