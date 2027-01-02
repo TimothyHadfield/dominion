@@ -29,6 +29,22 @@ target), against the partners, against the fixed Hard, its speed on a phone, and
 Written before `final` was read, for explanation only (it can't change pass or fail): also split the final kingdoms into those with both Gardens and
 Workshop and the rest, because frozen Hard has a known hole in the first group and the net may be earning part of its share there.
 
+## SELF-PLAY ROUND 1: RESULT (2027-01-02, run 53300420570, each number read once). STOPPED HERE: the auditor reads this before round 2
+| Test (val kingdoms, whole games, look-ahead on, margin 0.02) | Result |
+|---|---|
+| Round 1 against round 0, 4,000 games | **55.9% [54.3, 57.4]**: no stop rule hit |
+| of that (split looked at afterwards, explanation only) | 75.1% [71.2, 79.0] with Gardens + Workshop (60 kingdoms), 52.5% [51.0, 53.9] in the other 340 |
+| Round 1 against frozen Hard, 2,000 games | 63.4% [60.9, 65.9]; with both cards 86.9%, the rest 59.1% [56.7, 61.5]. The pilot had 63.5 / 88.8 / 59.4 on other kingdoms, so **no visible gain against Hard** |
+| The 12 saved plans, 200 games each | **5 still beat the net**: r0-both-2 74.0%, one-workshop and r0-both-6 73.3%, r0-both-9 67.3%, r0-both-11 64.3%. r0-both-4 56.0% [47.6, 64.4] is open; the other 6 get 9 to 40% |
+| Fresh hole search, 8 kingdoms with both cards | **a hole in 8 of 8** (62.7 to 88.0%); round 0 had 12 of 12 (65.8 to 98.8%), other kingdoms |
+| Fresh hole search, 8 other kingdoms | 0 of 8 (best 43.0%) |
+
+Every winning plan is the same idea: 1 to 4 Workshops first, then Gardens, then Workshops, and Estates at once. The plans that buy Gardens first, or all Workshops first, no longer beat the net.
+The four new ones are in `tools/net/saved.json` (r1-both-*). 0 illegal answers. Job-hours: round 1 5.8 (price 0.1, data 4.9, training 0.2, tests 0.6), 12.9 of 40 in all.
+**Reading (reasoned):** round 1 learned against the plans it was shown, but the hole is smaller, not gone. In the other kingdoms it gained about 2 points against itself and nothing visible against Hard.
+By the rule written beforehand, round 2 must hold every plan at 55% or less, which looks unlikely with the same recipe. Questions for the auditor: (a) more saved-plan games in these kingdoms in round 2
+(in round 1, 5.3% of all 46,560 games met a saved plan), or (b) let the computer play the fixed Hard's recipe in Gardens + Workshop kingdoms and the net everywhere else, which needs no more training.
+
 ## SELF-PLAY (ordered 2027-01-02 after the auditor read the pilot: GO WITH CHANGES). Written before its first game
 **Why:** the auditor's small uncounted probe (4 Gardens + Workshop val kingdoms, 80 games a pairing) found fixed plans that beat the net: "1 Workshop, then
 Gardens" 93%, the bench's found plan 76%. Big Money got 30% against the net (7.5% against Hard). The opponent "Hard" stays the frozen one; the Gardens fix isn't mixed in.
