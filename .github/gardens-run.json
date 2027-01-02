@@ -1,0 +1,1 @@
+{"step":"dev","jobs":[["mix.js matrix --part 0 --of 4 --out out/m-0.json","mix.js matrix --part 1 --of 4 --out out/m-1.json","mix.js matrix --part 2 --of 4 --out out/m-2.json","mix.js matrix --part 3 --of 4 --out out/m-3.json"]]}
