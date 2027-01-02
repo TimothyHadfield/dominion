@@ -55,6 +55,8 @@ function hybrid(c, four, out) {
   } else if (c.step === 'hy-final') {
     const h = HYBRID.final;
     for (let j = 0; j < h.jobs; j++) out.push({ name: 'final-' + j, run: four(q => { const a = (j * CORES + q) * h.kingdoms; return ['arena.js', '--a', HYBRID.net, '--b', 'live', '--split', 'final', '--group', 'rest', '--seed', h.seed, '--from', a, '--to', a + h.kingdoms, '--pairs', h.pairs, '--quiet', 1, '--out', 'out/hf-' + j + '-' + q + '.json']; }) });
+  } else if (c.step === 'hy-replay') { // one found plan, 1,000 pairs against the hybrid and (explanation only) live Hard
+    out.push({ name: 'replay', run: [].concat(...[HYBRID.net, 'live'].map((b, j) => four(q => ['replay.js', '--target', b, '--seed', 1861, '--from', q * 250, '--to', (q + 1) * 250, '--out', 'out/rp-' + j + '-' + q + '.json']))) });
   } else throw new Error('unknown step ' + c.step);
 }
 const T = 'tools/net/';

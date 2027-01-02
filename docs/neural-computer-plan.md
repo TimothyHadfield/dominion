@@ -49,6 +49,10 @@ The six out of `bench`'s nine: left out are the Gardens rush (needs that pair), 
 **3. Harder plan search** `{"step":"hy-holes"}`, seed 1851, 3 jobs: 24 new val kingdoms without the pair, 160 changes each (40 before), starting from Hard's finalists, all partners, the six standard
 strategies and every saved plan that fits; the best find replayed on 100 new pairs. **Passes when no find is above 55% with its lower bound above 50%.** Read once.
 
+**STEP 4, IS THAT ONE A REAL HOLE? Written before its first game (2027-01-02, the lead's order).** `{"step":"hy-replay"}`, seed 1861, 1 job, under 1 job-hour: the open plan of step 3 in its own kingdom against the
+hybrid, 1,000 pairs (2,000 games), fresh shuffles (`tools/net/replay.js`). **A real hole = the lower 95% bound above 52%.** Read once. For explanation only, never for the verdict: the same plan and shuffles
+against live Hard, to see whether the network or Hard itself is the weak part.
+
 **STEP 3, THE HARDER PLAN SEARCH: PASSED by its bar, read once, with one kingdom open** (run 53306945436, 2027-01-02, 2.27 job-hours; 15.8 of 40 used). 24 kingdoms: no find is above 55% with its
 lower bound above 50%. **The worst is 55.5% [48.4, 62.6]** (kingdom 9: Throne Room, Smithy, Artisan, Bureaucrat, Militia, Gardens, Harbinger, Chapel, Library, Vassal; a Library + Vassal plan that also
 buys Gardens late). 200 games can't say whether that one is a real hole: it is not shown to be one, and not ruled out. It is the only one above 50%; next 47.0% [39.9, 54.1], then 35.8% and lower, average 23.1%.
