@@ -1,0 +1,54 @@
+# Every test suite of the site on exactly one commit, plus the freeze of an online host's page. Lives only on the run branch.
+name: suites
+on:
+  push:
+    branches: ['gardens-run/suites*']
+permissions:
+  contents: read
+env:
+  TESTED: d1ccaea
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: online-hard, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: |
+          git checkout -q $TESTED && git log --oneline -1
+          bad=0
+          for t in engine.test.js ai.test.js smart.test.js edge.test.js intrigue.test.js profile.test.js fx.test.js online.test.mjs gardens.test.js; do
+            if node tests/$t > out-$t.txt 2>&1; then echo "PASS $t: $(tail -1 out-$t.txt)"; else bad=1; echo "FAIL $t"; tail -30 out-$t.txt; fi
+          done
+          exit $bad
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        run: ['tests/fit-ui.mjs', 'tests/bigcard-ui.mjs', 'tools/pwa-check.mjs']
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: online-hard, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: git checkout -q $TESTED && git log --oneline -1
+      - run: |
+          mkdir -p ~/.claude/tools && cd ~/.claude/tools && npm init -y > /dev/null && npm install --silent playwright && npx playwright install --with-deps webkit chromium > /dev/null
+      - run: node ${{ matrix.run }}
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: |
+          git worktree add -q ../today origin/main && git worktree add -q ../tested $TESTED
+          mkdir -p ~/.claude/tools && cd ~/.claude/tools && npm init -y > /dev/null && npm install --silent playwright && npx playwright install --with-deps chromium > /dev/null
+      - run: node .github/freeze.mjs ../today ../tested
