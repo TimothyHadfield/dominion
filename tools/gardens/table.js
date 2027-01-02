@@ -1,0 +1,79 @@
+// The table for the Gardens work (docs/gardens-hole.md): who plays, on which kingdoms.
+//   old     Hard of 2027-01-01 (tools/gardens/old, its own copies, so its look-ahead shares no memory with the new one)
+//   new     Hard as it is in js/ now
+//   found5, found6   the two plans the plan search found in run 53267765218, unchanged
+//   rush    the Gardens rush Hard already knew
+// Every answer is checked against the rules; an illegal one throws.
+'use strict';
+const E = require('./old/engine.js');
+const C = require('./old/cards.js');
+const SIDE = { old: { B: require('./old/bots.js'), S: require('./old/sim.js') }, new: { B: require('../../js/bots.js'), S: require('../../js/sim.js') } };
+
+const FOUND = {
+  found5: [{ card: 'Province' }, { card: 'Festival', upTo: 1 }, { card: 'Gardens' }, { card: 'Workshop', upTo: 8 }, { card: 'Duchy', pileLE: ['Gardens', 0] }, { card: 'Workshop', upTo: 10 },
+    { card: 'Estate', pileLE: ['Gardens', 2] }, { card: 'Copper', upTo: 2 }],
+  found6: [{ card: 'Province' }, { card: 'Gardens' }, { card: 'Workshop', upTo: 8 }, { card: 'Duchy', pileLE: ['Gardens', 0] }, { card: 'Workshop', upTo: 10 }, { card: 'Estate', pileLE: ['Gardens', 2] },
+    { card: 'Silver', upTo: 2 }, { card: 'Copper', upTo: 4 }],
+};
+const attacker = (id, buy) => ({ id, label: id, ppr: true, buy, smart: true, look: false });
+
+const plans = { old: new Map(), new: new Map() };
+function ranked(side, k, ed) {
+  const key = k.slice().sort().join() + (ed || 2), m = plans[side];
+  if (!m.has(key)) m.set(key, SIDE[side].S.findBest(k, { edition: ed || 2 }).ranked.map(x => x.strat));
+  return m.get(key);
+}
+function seat(spec, k, ed) {
+  if (SIDE[spec]) return { bot: SIDE[spec].S.hardFor(ranked(spec, k, ed)[0]), B: SIDE[spec].B };
+  if (FOUND[spec]) return { bot: attacker(spec, FOUND[spec]), B: SIDE.old.B };
+  if (spec === 'rush') return { bot: Object.assign(SIDE.old.S.gardens('Workshop'), { smart: true }), B: SIDE.old.B };
+  throw new Error('unknown player ' + spec);
+}
+
+class Table extends E.Game {
+  advance(ans) {
+    let r = this.gen.next(ans);
+    while (!r.done) {
+      const req = r.value, p = this.players[req.player], s = this.setup && this.setup.players[req.player].seat;
+      let a;
+      if (s) { // a real game (the look-ahead's futures have no setup)
+        const t = process.hrtime.bigint(); a = s.B.decide(req, this, p); s.ns = (s.ns || 0) + Number(process.hrtime.bigint() - t); s.asked = (s.asked || 0) + 1;
+      } else a = SIDE.old.B.decide(req, this, p);
+      if (a === undefined) a = null;
+      if (s) { const why = this.invalid(req, a); if (why) throw new Error('ILLEGAL ' + p.bot.id + ' ' + JSON.stringify(a) + ' to ' + req.kind + '/' + req.reason + ': ' + why); }
+      r = this.gen.next(a);
+    }
+    return null;
+  }
+}
+function play(k, seats, seed, ed) {
+  const g = new Table({ seed: seed >>> 0, kingdom: k, edition: ed || 2, quiet: true, maxRounds: 80, first: 0, players: seats.map((s, i) => ({ name: 'P' + i, bot: s.bot, seat: s })) });
+  const w = g.result.winners;
+  return { share: w.indexOf(0) >= 0 ? 1 / w.length : 0, result: g.result };
+}
+// the same shuffles twice, seats swapped; a's mean share
+function pair(k, a, b, seed, ed) { return (play(k, [a, b], seed, ed).share + 1 - play(k, [b, a], seed, ed).share) / 2; }
+
+// Kingdom groups. HELP: gains a card without giving one up, or +Buy.
+const HELP = ['Artisan', 'Bureaucrat', 'Bandit', 'Market', 'Festival', 'Council Room'];
+const has = (k, c) => k.indexOf(c) >= 0;
+const GROUPS = {
+  both: { must: ['Gardens', 'Workshop'], ok: () => true },
+  helper: { must: ['Gardens'], ok: k => !has(k, 'Workshop') && HELP.some(c => has(k, c)) },
+  nohelper: { must: ['Gardens'], ok: k => !has(k, 'Workshop') && !HELP.some(c => has(k, c)) },
+  elsewhere: { must: [], ok: k => !(has(k, 'Gardens') && has(k, 'Workshop')) },
+  ironworks: { must: ['Gardens', 'Ironworks'], ok: k => !has(k, 'Workshop'), ed: 2, set: 'both' },
+  woodcutter: { must: ['Gardens', 'Woodcutter'], ok: k => !has(k, 'Workshop'), ed: 1, set: 'base' },
+};
+function kingdom(group, seed, i) {
+  const G = GROUPS[group], pool = C.pool(G.ed || 2, G.set || 'base');
+  const r = E.mulberry32((Math.imul(seed >>> 0, 2654435761) ^ Math.imul(i + 1, 1597334677)) >>> 0);
+  for (let t = 0; t < 100000; t++) {
+    const k = G.must.slice(), rest = pool.filter(c => k.indexOf(c) < 0);
+    while (k.length < 10) k.push(rest.splice(Math.floor(r() * rest.length), 1)[0]);
+    if (G.ok(k)) return k;
+  }
+  throw new Error('no kingdom for ' + group);
+}
+const gameSeed = (seed, i, j) => (Math.imul(seed + 5, 2654435761) ^ Math.imul(i * 4099 + j + 1, 1597334677)) >>> 0;
+module.exports = { SIDE, FOUND, GROUPS, HELP, attacker, ranked, seat, play, pair, kingdom, gameSeed };
