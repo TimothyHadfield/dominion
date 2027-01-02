@@ -1,0 +1,79 @@
+# The trained Dominion computer's pilot (docs/neural-computer-plan.md) on GitHub Actions. Plain Node, nothing to install.
+# What each step runs, with all sizes and seeds: tools/net/job.js.
+# Start one step: push a branch named net-run/<name> holding .github/net-run.json:
+#   {"step": "bench"}                                            every partner + hole check against frozen Hard
+#   {"step": "data"}                                             training + held-out positions
+#   {"step": "train", "dataRun": "<run id>"}                     the net, one without derived inputs, one on shuffled labels
+#   {"step": "dev", "trainRun": "<run id>"}                      choosing the margin on the "val" kingdoms (not counted)
+#   {"step": "final", "trainRun": "<run id>", "margin": 0.01}    THE counted match on the "final" kingdoms, once
+# Never more than 6 jobs at a time (18 for all of Tim's repos together).
+name: net
+
+on:
+  push:
+    branches: ['net-run/**']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      cfg: ${{ steps.p.outputs.cfg }}
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: node tools/net/job.js plan | tee -a "$GITHUB_OUTPUT"
+
+  work:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Tests first
+        run: node tests/net.test.js
+      - name: Files of the earlier run
+        if: fromJSON(needs.plan.outputs.cfg).from != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ fromJSON(needs.plan.outputs.cfg).from }}
+          WANT: ${{ fromJSON(needs.plan.outputs.cfg).want }}
+        run: |
+          mkdir -p in
+          gh run download "$FROM" -R "$GITHUB_REPOSITORY" -p "$WANT" -D in
+          # a pattern that matches one artifact may unpack without its own folder
+          if [ "$WANT" = nets ] && [ ! -d in/nets ]; then mkdir in/nets; mv in/*.json in/nets/; fi
+          ls -laR in
+      - name: ${{ matrix.part.name }}
+        run: node tools/net/job.js run ${{ matrix.part.i }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.part.name }}
+          path: out/
+          retention-days: 90
+
+  verdict:
+    needs: [plan, work]
+    if: needs.work.result == 'success' && fromJSON(needs.plan.outputs.cfg).merge > 0
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - run: node tools/net/merge.js all ${{ fromJSON(needs.plan.outputs.cfg).merge }} | tee -a "$GITHUB_STEP_SUMMARY"

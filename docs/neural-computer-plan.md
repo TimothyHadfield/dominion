@@ -7,6 +7,88 @@
 
 **Status:** NOTHING IS BUILT. Part of `manager-data/board-games-ai-plan.md` (game #10); its shared rule applies.
 
+---
+## AUDITOR'S CHANGE, 2027-01-01 (overrides the old text below wherever they differ; the old text is kept unchanged)
+Status now: phase 0 tools and the network pilot are built on branch `neural-computer` (`tools/net/`, `tests/net.test.js`,
+`.github/workflows/net.yml`). No counted game played, no GitHub run started, nothing on the site.
+
+1. **Phase 1 (search without a network) is no longer the test for going on.** Search alone has been weak here (42.7% against
+   Medium; later look-ahead variants flat), while in the plan's own source the network alone gave most of the strength.
+   New order: phase 0 → small value + buy network pilot → the auditor reads the result → only then self-play (phase 3).
+2. **Computing happens on GitHub Actions** (public repo, free), not on the laptop. Phase 0 + pilot: at most 40 job-hours,
+   at most 6 jobs at a time.
+3. **No self-play before the auditor has seen the pilot.**
+
+### The old claims against today's code (read 2027-01-01)
+| Claim below | Today |
+|---|---|
+| Arena `tests/arena.js` compares with today's Hard | **No:** its frozen side is the Hard of 2026-12-01 (look 1). Today's Hard has look 2. A new frozen copy of everything Hard uses is in `tools/net/frozen/` (a test guards its contents) |
+| Arena interval | `tests/arena.js` counts seed pairs as independent. Games on one kingdom are alike, so the new arena counts **kingdoms** (wider, honest) |
+| "Base (26 kingdom cards, 1st + 2nd ed.)" | 26 is the 2nd edition alone; both editions together are 32. The pilot is 2nd edition, 2 players |
+| "3,440 games/s" per process | Not reproduced: 0.7–1.3 ms a game without look-ahead (about 750–1,400/s), measured 2027-01-01 on a busy laptop, 2 kingdoms |
+| Hard picks a plan per kingdom, look-ahead once 3 Provinces are left or 2 piles are at 2 or less | True (`js/sim.js` findBest, `js/bots.js` rollTime) |
+| The engine can copy a game and re-deal hidden cards | True (`js/bots.js` rollout), but its futures have the rival play Big Money. The pilot's rollouts give the rival Hard's plan, because that is the opponent |
+| 42.7% vs Medium for rollout buys | True as recorded (`progress.md` Decisions); the code was not kept, so how many rollouts and which rival is unknown |
+| Partners "from MIT sources" | Written by us in our own buy-rule format from well-known strategies; no outside code, so no license lines needed |
+
+### Phase 0 (built)
+- `tools/net/arena.js`: every seed twice with seats swapped, fixed seeds, 95% interval over kingdoms, every answer of every
+  computer checked by the rules (one illegal answer stops the run).
+- `tools/net/kingdoms.js`: a kingdom's hash puts it in exactly one group: 80% training, 10% for choosing settings ("val"), 10% held out ("final").
+- `tools/net/partners.js`: 4 sparring partners (Double Witch, Big Smithy, Village/Smithy engine, Gardens rush) and 5 hole-check
+  opponents (pile-out, Curse war, Duchy dance, Chapel deck, Militia). `tools/net/holes.js`: a plan search against a given
+  computer; its best find is replayed on new seeds, and only that number counts.
+
+### The pilot, fixed BEFORE any counted game
+**Question:** can a small network, taught by games of today's best computers, pick better buys than Hard on kingdoms it never saw?
+
+**The player ("net"):** Hard, except that before the endgame the network may replace the plan's buy when it expects to gain more
+than a margin. Action play, gained cards and the endgame look-ahead stay Hard's. So 50% means "the network adds nothing", and
+all of any gain comes from the network. It has no search.
+
+**Why not plain imitation:** a network that copies Hard's buys can at best equal Hard. It has to learn which *other* buy is better.
+
+**Teacher:** games between Hard's plans for the kingdom (its first choice 60%, any of its 4 finalists 40%), with random buys mixed
+in (10%; 50% in a fifth of the games) so that unusual decks are seen. At half of the buys before the endgame, every sensible card
+is tried: bought, then both sides follow Hard's plan to the end, 10 times with the same shuffles for every card.
+The network learns (a) *value*: how often the player to move wins on the plan, (b) *buys*: how much more each card wins than the
+plan's buy. Labels may use hidden cards (that is what makes them right on average); **inputs never do.**
+
+**Inputs, 287 whole numbers** (`tools/net/encode.js`, one file for training and play): Supply, kingdom, my cards, my draw pile as
+counts, the rival's cards as counts, which cards I can choose, the plan's buy, the plan's limits per card, and 29 numbers (money to spend,
+buys, round, scores, pile and deck sizes; *derived:* money in the deck, next-hand odds from the site's own odds code, terminals
+and spare actions). A rival's discard pile counts as unknown, as in look 2. No learned card embedding yet: with 26 cards, each simply has its own inputs.
+
+**Size:** 287 → 256 → 128 → 35 = 111,139 numbers, 0.44 MB (0.11 MB at one byte each, not built).
+
+**Data:** 2,000 training kingdoms × 50 games, 120 "val" kingdoms × 50 games, about 12 positions a game = about 1.2 million positions.
+**Training:** our own trainer in plain JS, 12 passes, no packages. Side by side: the net, the net without the derived inputs, and a
+control taught on shuffled labels.
+
+**Choosing the margin (not counted):** on "val" kingdoms, 120 kingdoms × 10 pairs each for margins 0, 0.01 and 0.02; the highest win share is taken, and on
+a tie within 0.3 points the larger margin. Also played there, for explanation only: the no-derived net, the shuffled control, and
+the *teacher* (the same player choosing by 64 rollouts on the spot). The teacher separates "the net didn't learn it" from "there
+was nothing to learn".
+
+**The bar, one read:** net vs frozen Hard on 1,200 held-out kingdoms × 5 pairs = 12,000 games, seed 404. **Pass = the lower 95% bound
+is above 50%.** The run is started once; a crashed job may be rerun with the same seeds, nothing else.
+
+**Stop means:**
+- Lower bound at or below 50%: the pilot failed. No second margin, net or seed is tried on the final kingdoms. Report and stop.
+- Before that: if the shuffled control scores as well as the net on "val" kingdoms, or any hidden-card or illegal-move check fails, stop: the setup is broken.
+- If all three margins are below 50% on "val" kingdoms, don't spend the final run: report and stop.
+- A pass is only a pass of this bar. The auditor decides about self-play from its *size* (Hard's whole look-ahead is worth about 2 points).
+
+**Seeds:** training 101, val positions 202, margin 303, final 404, partners 505, hole check 606. The rehearsal uses 9101–9606.
+
+JOBHOURS
+
+**Could mislead us:** the cards are all seen in training, only the mixes are new; a gain against Hard may be a gain against Hard's
+habits only (the hole check and partners are there for that); labels assume both sides go back to Hard's plan after the buy, so the
+network can find one better buy at a time, not a whole new engine plan. That last step is what self-play would be for.
+
+---
+
 ## Answer
 Build the Temple Gates recipe in a light form inside our own JavaScript engine: a search over buys that re-deals hidden cards, guided by a small trained network (about 150,000 weights, 0.15–0.6 MB), trained by self-play on the laptop in Node. Take the design from the best open projects, but not their code (the strongest one has no license). Expect a clear but modest gain over Hard (about 60–70%), not the 97% from the article, because Dominion has a lot of luck.
 
