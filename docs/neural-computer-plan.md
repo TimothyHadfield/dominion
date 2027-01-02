@@ -55,6 +55,10 @@ Inputs, size and margin (0.02) as in the pilot. Dropped: the shuffled, no-derive
 **G** = the largest whole number up to 24 that keeps the eight data jobs at 11 job-hours or less by the price job's measured time.
 **Priced** (run 53286967217, 3.8 minutes for the job): 108 ms of processor time a position, 13.2 positions and 1.44 s a game in each of 4 processes. So G = 24, and the eight data jobs
 take about 5 job-hours (reasoned from that), about 600,000 positions.
+**Hole check on round 0** (run 53286950163, 0.8 job-hours, read once): with Gardens and Workshop a fixed plan beats the net in **12 of 12** kingdoms (65.8 to 98.8%); in the other 24
+kingdoms in **0 of 24** (best 47.5%, most 15 to 40%). Every winning plan is in `tools/net/saved.json`.
+**Round 1 data** started from `net-run/data1` with `{"step":"sp-data","round":1,"games":24}`. Then `{"step":"sp-train","round":1,"dataRun":"53286967217 <data run id>"}`; put
+`round1.json` from its `nets` artifact in `tools/net/nets/`; then `{"step":"sp-test","round":1,"trainRun":"<id>"}`.
 **Changed before the data step:** in the price job only 11 of 512 games met a saved plan, because few kingdoms have Gardens and Workshop. So every 4th training kingdom has both
 (`--both 4`). Kingdoms for validation, tests and the final stay as drawn.
 **Stop** if a round's lower bound against the previous net is 50% or less; if after round 2 any plan still beats the net above 55% with a lower bound above 50%; or at 40 job-hours in all.
