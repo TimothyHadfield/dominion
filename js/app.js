@@ -15,7 +15,7 @@
   const EX = window.DomExpert || null; // the Expert (js/expert.js): thinks in its own worker
   // Measured by tools/measure-levels.js 100 60 (100 random kingdoms x 60 games per pairing), 2026-10-19.
   const STRENGTH_NOTE = { games: '6,000', hardEasy: '85%', hardMedium: '63%', mediumEasy: '77%' }; // tools/measure-levels.js 100 60, 2026-10-27 (Hard look-ahead)
-  const EXPERT_NOTE = ' Expert is stronger than Hard: it won 60.6% of 12,000 games. Only against 1 opponent, with the 2nd edition’s base cards.'; // docs/expert-level.md
+  const EXPERT_NOTE = ' Expert is stronger than Hard: it won 60.6% of 12,000 games on card sets without both Gardens and Workshop. With both it plays like Hard. Only against 1 opponent, with the 2nd edition’s base cards.'; // docs/expert-level.md
 
   // ------------------------------------------------------------------ storage
   function fresh() {

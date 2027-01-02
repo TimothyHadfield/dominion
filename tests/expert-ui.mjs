@@ -88,7 +88,7 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   await p.click('[data-set="opps"] [data-v="2"]'); await deal(); let z = await st(); ok(t('dealing with 2 opponents gives two Hards'), z.level === 'hard' && await p.evaluate(() => DomApp.store.game.state.setup.players.slice(1).every(x => x.bot)), z);
   await open({ edition: 1 }); const ed1 = await seg(); await open({ cards: 'both' }); const plain = await seg(); await p.evaluate(() => { DomApp.store.kingdom = DomApp.store.kingdom.slice(1).concat('Baron'); DomApp.ui.tab = 'play'; }); await p.click('[data-set="opps"] [data-v="1"]'); const intr = await seg();
   ok(t('1st edition and Intrigue cards: off; only base cards dealt: on'), / expert-$/.test(ed1) && / expert-$/.test(intr) && / expert\*$/.test(plain), { ed1, plain, intr });
-  await open(); ok(t('the ? says where it plays'), await p.evaluate(() => [...document.querySelectorAll('.q')].some(q => /stronger than Hard/.test(q.dataset.q) && /1 opponent/.test(q.dataset.q))));
+  await open(); const help = p.locator('.q[data-q*="stronger than Hard"]'); ok(t('the ? says how strong it is and where it plays'), /60\.6% of 12,000 games on card sets without both Gardens and Workshop\. With both it plays like Hard\. Only against 1 opponent/.test(await help.getAttribute('data-q'))); await help.click(); await shot('help'); await open();
 
   // 2. a game
   await p.click('[data-start]'); await p.waitForTimeout(30); await shot('loading'); await until(() => DomApp.table); z = await st();
