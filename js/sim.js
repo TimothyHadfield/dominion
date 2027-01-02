@@ -56,8 +56,18 @@
   // Workshop's recipe (2027-01-02) came from a search against its own counter-plans (docs/gardens-hole.md): the older one, still
   // used for the other two gainers, lost about 80% to a plain 'Gardens first, then Workshops' rush.
   // That recipe is for 2 players. With 3 or 4, several computers racing each other handed the game to whoever played money (Big Money won
-  // 88% among two of them, 7% among two with the older recipe), so `many` keeps the older one there.
+  // 88% among two of them, 7% among two with the older recipe), so those tables have their own (docs/gardens-34.md): many = 3 or 4 is
+  // the recipe for that many players, any other true value the older one, which the search still uses to decide whether to rush there.
   function gardens(g, many) {
+    if (g === 'Workshop' && (many === 3 || many === 4)) return {
+      id: 'gardens:Workshop:' + many, label: 'Workshop / Gardens rush', ppr: true,
+      buy: many === 3 ? [{ card: 'Workshop', upTo: 2 }, { card: 'Province' }, { card: 'Duchy' }, { card: 'Gardens', pileLE: ['Workshop', 3] }, { card: 'Gold', pileLE: ['Gardens', 5] },
+        { card: 'Workshop', upTo: 7, pileLE: ['Estate', 0] }, { card: 'Gardens', pileLE: ['Duchy', 11] }, { card: 'Estate', pileLE: ['Gardens', 6] }, { card: 'Silver', upTo: 3 },
+        { card: 'Workshop', upTo: 9 }, { card: 'Gardens', upTo: 3 }, { card: 'Copper' }]
+        : [{ card: 'Workshop', upTo: 2 }, { card: 'Province' }, { card: 'Duchy' }, { card: 'Gardens', pileLE: ['Workshop', 5] }, { card: 'Estate', pileLE: ['Gardens', 3] },
+          { card: 'Workshop', upTo: 3 }, { card: 'Estate', pileLE: ['Duchy', 4] }, { card: 'Gold', pileLE: ['Estate', 0], minDeck: 15 }, { card: 'Estate', pileLE: ['Workshop', 4] },
+          { card: 'Workshop', upTo: 10 }, { card: 'Copper' }],
+    };
     if (g === 'Workshop' && !many) return {
       id: 'gardens:' + g, label: g + ' / Gardens rush', ppr: true,
       buy: [{ card: 'Province' }, { card: 'Duchy', pileLE: ['Estate', 7] }, { card: 'Gardens', pileLE: [g, 6] }, { card: g, upTo: 2 },
@@ -336,7 +346,7 @@
   function twoRecipes(kingdom) { return kingdom.indexOf('Gardens') >= 0 && kingdom.indexOf('Workshop') >= 0; }
   function forTable(plan, seats) {
     if (!plan || !plan.many) return plan;
-    if (seats > 2 && Array.isArray(plan.many.buy)) return plan.many;
+    if (seats > 2 && Array.isArray(plan.many.buy)) return plan.many.id === 'gardens:Workshop:many' ? gardens('Workshop', seats > 3 ? 4 : 3) : plan.many;
     const p = Object.assign({}, plan); delete p.many;
     return p;
   }

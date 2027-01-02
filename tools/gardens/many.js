@@ -9,7 +9,7 @@ const ATTACK = ['found5', 'found6', 'one'];
 if (!o.verdict) {
   const T = require('./table.js'), rows = [];
   for (let i = o.from; i < o.to; i++) {
-    const k = T.kingdom('both', o.seed, i), me = T.seat(o.me, k), them = T.seat(o.them, k); let sum = 0;
+    const k = T.kingdom('both', o.seed, i), me = T.seat(o.me, k, 2, o.np), them = T.seat(o.them, k, 2, o.np); let sum = 0;
     for (let j = 0; j < o.shuffles; j++) for (let at = 0; at < o.np; at++) {
       const w = T.play(k, Array.from({ length: o.np }, (_, q) => (q === at ? me : them)), T.gameSeed(o.seed, i, j)).result.winners;
       if (w.indexOf(at) >= 0) sum += 1 / w.length;

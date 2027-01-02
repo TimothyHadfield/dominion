@@ -31,3 +31,8 @@ Development seeds, no look-ahead; numbers are a person's share divided by the ev
   counter-plans. New counters push A1champ8 to about 1.5; the best now settle near 1.2 (8 kingdoms, a quick look).
 - `gardens-run/many4`: all 3-player recipes, and the 4-player recipes A2champ5, A2champ7, A2champ8, A3champ2, against the whole enlarged field, 16 kingdoms.
   **Rule for the choice, written before reading it:** the smallest worst person among the recipes whose money players stay at 0.90 or less; 3 and 4 players separately.
+  Run 53297187141: **3 players B2champ12** (worst 1.04, money players 0.88; next B0champ5 1.09 and 0.50), **4 players A2champ8** (1.02 and 0.13).
+- **Version 1 in `js/sim.js`:** `gardens('Workshop', 3)` and `(…, 4)`, those two without the rules that never act (300 whole games identical to the searched ones). Hard still
+  decides with its old search whether to rush at all (15 of 16 kingdoms); only the recipe is swapped, in `forTable`. Bars A and B speak of Hard whole, so the other plans count too.
+- `gardens-run/many5`: version 1 with and without the endgame look-ahead against the six people, 24 kingdoms, seeds 7963 and 7964.
+  **Rule, written before reading it:** for each number of players keep the look-ahead, unless the worst person's share / even share is more than 0.05 lower without it.

@@ -27,11 +27,11 @@ function ranked(side, k, ed) {
   if (!m.has(key)) { const t = Date.now(); m.set(key, SIDE[side].S.findBest(k, { edition: ed || 2 }).ranked.map(x => x.strat)); searchMs[side][0] += Date.now() - t; searchMs[side][1]++; }
   return m.get(key);
 }
-function seat(spec, k, ed) {
+function seat(spec, k, ed, np) { // np: players at the table (2 if not given); the old Hard plays the same plan at every table
   // development only: new Hard with (look) and without (nolook) its endgame look-ahead, and its best plan that isn't a Gardens rush
-  if (spec === 'look' || spec === 'nolook') return { bot: Object.assign({}, SIDE.new.S.hardFor(ranked('new', k, ed)[0]), { look: spec === 'look' ? 2 : false }), B: SIDE.new.B };
+  if (spec === 'look' || spec === 'nolook') return { bot: Object.assign({}, SIDE.new.S.hardFor(ranked('new', k, ed)[0], np), { look: spec === 'look' ? 2 : false }), B: SIDE.new.B };
   if (spec === 'other') return { bot: Object.assign({}, ranked('old', k, ed).find(p => !/Gardens/.test(p.label)), { smart: true, look: false }), B: SIDE.old.B };
-  if (SIDE[spec]) return { bot: SIDE[spec].S.hardFor(ranked(spec, k, ed)[0]), B: SIDE[spec].B };
+  if (SIDE[spec]) return { bot: SIDE[spec].S.hardFor(ranked(spec, k, ed)[0], np), B: SIDE[spec].B };
   if (spec === 'one') return { bot: attacker('one', ONE), B: SIDE.old.B };
   if (spec === 'counter') return { bot: attacker('counter', require('./field.json').M12stress4), B: SIDE.old.B };
   if (FOUND[spec]) return { bot: attacker(spec, FOUND[spec]), B: SIDE.old.B };
