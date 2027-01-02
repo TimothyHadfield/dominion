@@ -16,8 +16,11 @@ Opponent: the frozen Hard WITH the Gardens hole (the fix is branch `hard-gardens
 | bench | 53267765218 | done; found the Gardens hole |
 | data | 53269905152 | done; 1,046,650 training and 62,551 held-out positions |
 | train | 53275241951 | done, read once (held-out kingdoms): `pickR2` net 0.226, no-derived net 0.226, shuffled control -0.001; `gain` at margin 0.01: net +1.40 points a position (se 0.14), no-derived +1.41, shuffled -6.1. Nothing here stops the pilot; the derived inputs add nothing |
-| dev | started from `net-run/dev` with `{"step":"dev","trainRun":"53275241951"}` | read the `verdict` job once: pick the margin by the rule below, check the stop rules |
-| final | not started | `{"step":"final","trainRun":"53275241951","margin":<chosen>}` on branch `net-run/final` |
+| dev | 53278730804 | read once, 120 val kingdoms, 2,400 games each, against frozen Hard: margin 0 62.9% [60.0, 65.9]; 0.01 66.0% [63.4, 68.7]; **0.02 66.1% [63.5, 68.8]**; no-derived net (0.01) 64.6%; shuffled control (0.01) 6.4%. 0 illegal answers. **Margin chosen by the rule: 0.02.** No stop rule hit. The teacher job (explanation only, not used for the choice) was still playing when this was read |
+| final | started from `net-run/final` with `{"step":"final","trainRun":"53275241951","margin":0.02}` | the one counted read: pass = lower bound above 50% |
+
+Written before `final` was read, for explanation only (it can't change pass or fail): also split the final kingdoms into those with both Gardens and
+Workshop and the rest, because frozen Hard has a known hole in the first group and the net may be earning part of its share there.
 
 ## AUDITOR'S CHANGE, 2027-01-01 (overrides the old text below wherever they differ; the old text is kept unchanged)
 Status now: phase 0 tools and the network pilot are built on branch `neural-computer` (`tools/net/`, `tests/net.test.js`,
