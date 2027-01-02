@@ -1,10 +1,11 @@
 // Looks for a plan that several computers can play at one table: everybody but one seat plays the recipe, and the recipe is changed so
 // that the best of the others (money players, known racers, counter-plans found on the way) wins as little as possible.
 // Development kingdoms only, no look-ahead. Numbers are shares divided by the even share: 1.00 = the person wins a fair part.
-//   node tools/gardens/manyduel.js --np 3 --seed 7901 --minutes 60 [--start old|new|one]
+//   node tools/gardens/manyduel.js --np 3 --seed 7901 --minutes 60 [--start old|new|one|<recipe of manyfield.json>] [--field 14]
+// --field n: the n plans of manyfield.json that do best against the start sit at the table from the beginning
 'use strict';
 const T = require('./table.js'), E = require('./old/engine.js'), S = T.SIDE.old.S, B = T.SIDE.old.B;
-const o = require('./args.js')(process.argv, { np: 3, seed: 7901, start: 'old', rounds: 8, tries: 120, counter: 80, kingdoms: 8, shuffles: 4, check: 8, minutes: 60 });
+const o = require('./args.js')(process.argv, { np: 3, seed: 7901, start: 'old', rounds: 8, tries: 120, counter: 80, kingdoms: 8, shuffles: 4, check: 8, minutes: 60, field: 0 });
 if (o.seed < 7000 || o.seed > 7999) throw new Error('development seeds are 7000 to 7999');
 B.ROLL.on = false;
 const r = E.mulberry32(o.seed), pick = a => a[Math.floor(r() * a.length)], t0 = Date.now(), late = () => (Date.now() - t0) / 60000 > o.minutes;
@@ -47,15 +48,20 @@ function change(buy) {
 }
 function climb(start, tries, better) { let best = start; for (let t = 0; t < tries && !late(); t++) { let m = change(best); if (m && r() < 0.3) m = change(m) || m; if (m && better(m, best)) best = m; } return best; }
 const say = b => b.map(x => x.card.slice(0, 2) + (x.upTo ? '<' + x.upTo : '') + (x.pileLE ? '[' + x.pileLE[0][0] + x.pileLE[1] + ']' : '') + (x.minDeck ? '(' + x.minDeck + ')' : '') + (x.minMoney ? '$' + x.minMoney : '')).join(' ');
-const START = { old: S.gardens('Workshop').buy, new: T.SIDE.new.S.gardens('Workshop').buy, one: T.seat('one').bot.buy }, champs = { old: START.old, new: START.new };
-let champ = START[o.start]; if (!champ) throw new Error('unknown start');
+const START = { old: S.gardens('Workshop').buy, new: T.SIDE.new.S.gardens('Workshop').buy, one: T.seat('one').bot.buy }, champs = { old: START.old, new: START.new }, F = require('./manyfield.json');
+let champ = START[o.start] || F.recipes[o.start]; if (!champ) throw new Error('unknown start');
+if (!START[o.start]) champs[o.start] = champ;
+if (o.field) {
+  const all = Object.assign({}, F.counters, F.recipes), top = Object.keys(all).map(id => [id, share(() => bot(all[id]), champ, work, 2, 7550000)]).sort((a, b) => b[1] - a[1]).slice(0, o.field);
+  for (const [id, x] of top) { PEOPLE['f' + id] = () => bot(all[id]); order.unshift('f' + id); console.log('field: ' + id + ' ' + x.toFixed(2)); }
+}
 for (let n = 1; n <= o.rounds && !late(); n++) {
   champ = climb(champ, o.tries, (m, b) => {
     const s1 = 7500000 + Math.floor(r() * 1e6), was = worst(b, work, o.shuffles, s1); if (worst(m, work, o.shuffles, s1, was - 0.01) > was - 0.01) return false;
     const was2 = worst(b, work, 3 * o.shuffles, s1 + 1e6); return worst(m, work, 3 * o.shuffles, s1 + 1e6, was2 - 0.005) <= was2 - 0.005;
   });
   champs['champ' + n] = champ;
-  let c = null, cw = -1; for (const b of [champ, START.one, START.new].concat(Object.keys(PEOPLE).filter(k => /^counter/.test(k)).map(k => PEOPLE[k]().bot.buy))) { const x = share(() => bot(b), champ, work, 2 * o.shuffles, 7600000 + n); if (x > cw) { cw = x; c = b; } }
+  let c = null, cw = -1; for (const b of [champ, START.one, START.new].concat(Object.keys(PEOPLE).filter(k => /^(counter|f[A-Z])/.test(k)).map(k => PEOPLE[k]().bot.buy))) { const x = share(() => bot(b), champ, work, 2 * o.shuffles, 7600000 + n); if (x > cw) { cw = x; c = b; } }
   c = climb(c, o.counter, (m, b) => { const s = 7650000 + Math.floor(r() * 1e5), f = (q, z, sd) => share(() => bot(q), champ, work, z * o.shuffles, sd); return f(m, 1, s) > f(b, 1, s) + 0.02 && f(m, 3, s + 1e6) > f(b, 3, s + 1e6) + 0.01; });
   const cc = c; PEOPLE['counter' + n] = () => bot(cc); order.unshift('counter' + n);
   console.log('round ' + n + ' [' + ((Date.now() - t0) / 60000).toFixed(0) + ' min]\n  recipe  ' + say(champ) + '\n  counter ' + say(c) + '  ' + share(PEOPLE['counter' + n], champ, fresh, o.check, 7700000 + n).toFixed(2));

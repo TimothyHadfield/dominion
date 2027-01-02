@@ -21,3 +21,8 @@ Reported without a bar: the same six people among today's Hards, and the best co
 Each seed is read once. A failed bar is reported as failed.
 
 ## Log
+Development seeds, no look-ahead; numbers are a person's share divided by the even share, everybody else plays the recipe.
+- `gardens-run/many1`, run 53290612634 (7 minutes): 4 searches, 30 new recipes and 25 counter-plans, kept in `tools/gardens/manyfield.json`.
+- `gardens-run/many2`, run 53291617946 (1 minute), `manychoose.js`: every recipe against all of them, 16 kingdoms. Worst person: **4 players** A2champ7 and A2champ8 1.00 (money players 0.08
+  and 0.13), today's recipe 2.29, the 2-player recipe 3.53. **3 players** A1champ8 1.14 (money players 0.61), next A2champ4 1.30, today's 2.37, the 2-player recipe 2.83.
+- `gardens-run/many3`: a second search for 3 players from those, with the 14 hardest known plans at the table from the start.
