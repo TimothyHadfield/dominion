@@ -1,0 +1,22 @@
+{
+ "step": "dev",
+ "jobs": [
+  [
+   "match.js --a look --b nolook --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-look-nolook.json",
+   "match.js --a look --b counter --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-look-counter.json",
+   "match.js --a nolook --b counter --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-nolook-counter.json",
+   "match.js --a look --b one --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-look-one.json",
+   "match.js --a nolook --b one --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-nolook-one.json",
+   "match.js --a look --b other --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-look-other.json",
+   "match.js --a nolook --b other --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-nolook-other.json",
+   "match.js --a look --b medium --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-look-medium.json",
+   "match.js --a nolook --b medium --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-nolook-medium.json",
+   "match.js --a look --b money --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-look-money.json",
+   "match.js --a nolook --b money --group both --seed 7811 --from 0 --to 24 --pairs 10 --out out/look-nolook-money.json",
+   "search.js --target nolook --group both --seed 7821 --from 0 --to 1 --out out/search-nolook-0.json",
+   "search.js --target nolook --group both --seed 7821 --from 1 --to 2 --out out/search-nolook-1.json",
+   "search.js --target nolook --group both --seed 7821 --from 2 --to 3 --out out/search-nolook-2.json",
+   "search.js --target nolook --group both --seed 7821 --from 3 --to 4 --out out/search-nolook-3.json"
+  ]
+ ]
+}
