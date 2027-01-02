@@ -17,7 +17,12 @@ Opponent: the frozen Hard WITH the Gardens hole (the fix is branch `hard-gardens
 | data | 53269905152 | done; 1,046,650 training and 62,551 held-out positions |
 | train | 53275241951 | done, read once (held-out kingdoms): `pickR2` net 0.226, no-derived net 0.226, shuffled control -0.001; `gain` at margin 0.01: net +1.40 points a position (se 0.14), no-derived +1.41, shuffled -6.1. Nothing here stops the pilot; the derived inputs add nothing |
 | dev | 53278730804 | read once, 120 val kingdoms, 2,400 games each, against frozen Hard: margin 0 62.9% [60.0, 65.9]; 0.01 66.0% [63.4, 68.7]; **0.02 66.1% [63.5, 68.8]**; no-derived net (0.01) 64.6%; shuffled control (0.01) 6.4%. 0 illegal answers. **Margin chosen by the rule: 0.02.** No stop rule hit. The teacher job (explanation only, not used for the choice) was still playing when this was read |
-| final | started from `net-run/final` with `{"step":"final","trainRun":"53275241951","margin":0.02}` | the one counted read: pass = lower bound above 50% |
+| final | 53283085706 | **PASSED, read once: 63.5% [62.5, 64.5]**, 12,000 games on 1,200 held-out kingdoms against frozen Hard, margin 0.02; 818,098 answers checked, 0 illegal; 18.2% of buys changed |
+
+**The split:** 168 kingdoms with Gardens + Workshop 88.8% [87.3, 90.4]; the other 1,032 kingdoms 59.4% [58.5, 60.2]. So the hole explains part of the
+size, not the pass. Job-hours used: 5.4 of 40, plus the teacher job (explanation only; still playing in run 53278730804 when this was written).
+**Next: the auditor reads the pilot. No self-play before that.** Not measured: the net against plans searched to beat it (the hole check with the net as
+target), against the partners, against the fixed Hard, its speed on a phone, and 3 to 4 players.
 
 Written before `final` was read, for explanation only (it can't change pass or fail): also split the final kingdoms into those with both Gardens and
 Workshop and the rest, because frozen Hard has a known hole in the first group and the net may be earning part of its share there.
